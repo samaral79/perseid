@@ -41,13 +41,16 @@ the device's own settings, which the last item in the panel opens.
 Perseid needs Android 9 or newer (Fire OS 7 or newer). It has been tested on one
 device so far: a Fire TV Stick 4K Max (2nd gen) with Fire OS 8.
 
-Turn on ADB debugging on the TV, then build and install:
+Download the APK from [Releases](https://github.com/samaral79/perseid/releases), turn on
+ADB debugging on the TV, and install it from a computer:
 
 ```bash
-./gradlew :app:assembleRelease
 adb connect TV_IP_ADDRESS
-adb install -r app/build/outputs/apk/release/app-release.apk
+adb install -r Perseid-TV-0.3.0.apk
 ```
+
+To build it yourself instead, run `./gradlew :app:assembleRelease`. The APK ends up in
+`app/build/outputs/apk/release/`.
 
 Perseid then shows up in your list of apps. On Android TV you may be able to pick
 it as the default home app.
