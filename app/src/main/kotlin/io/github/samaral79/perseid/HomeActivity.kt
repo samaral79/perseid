@@ -33,6 +33,7 @@ class HomeActivity : Activity() {
     private var apps: List<AppEntry> = emptyList()
     private var dockIds: List<String> = emptyList()
     private var gridOpen = false
+    private var wallpaperLoaded = false // only touched on the worker
     private var moving: TileView? = null
 
     private val packageChanges = object : BroadcastReceiver() {
@@ -62,8 +63,12 @@ class HomeActivity : Activity() {
             addAction(Intent.ACTION_PACKAGE_CHANGED)
             addDataScheme("package")
         })
-        loadWallpaper()
         loadApps()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        loadWallpaper()
     }
 
     override fun onDestroy() {
@@ -84,6 +89,8 @@ class HomeActivity : Activity() {
     private fun loadWallpaper() {
         val size = resources.displayMetrics
         worker.execute {
+            if (!Wallpaper.refresh(applicationContext) && wallpaperLoaded) return@execute
+            wallpaperLoaded = true
             val wallpaper = Wallpaper.load(applicationContext, size.widthPixels, size.heightPixels)
             runOnUiThread {
                 findViewById<ImageView>(R.id.wallpaper).setImageBitmap(wallpaper.sharp)
@@ -253,11 +260,12 @@ class HomeActivity : Activity() {
     override fun onBackPressed() {
         when {
             gridOpen && dock.childCount > 0 -> closeGrid()
-            !isDefaultHome() -> finish()
+            !isHome() -> finish()
         }
     }
 
-    private fun isDefaultHome(): Boolean {
+    private fun isHome(): Boolean {
+        if (HomeButtonService.enabled) return true
         val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
         return packageManager.resolveActivity(home, 0)?.activityInfo?.packageName == packageName
     }
@@ -265,6 +273,7 @@ class HomeActivity : Activity() {
     // Actions
 
     private fun launch(app: AppEntry) {
+        if (app.id == Apps.SETTINGS_ID) HomeButtonService.expectSettings()
         try {
             startActivity(app.intent)
         } catch (e: ActivityNotFoundException) {

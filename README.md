@@ -32,20 +32,53 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 ```
 
 Perseid then shows up in your list of apps. On Android TV you may be able to pick
-it as the default home app. Fire OS keeps its own home screen on the Home button,
-so there you open Perseid like any other app.
+it as the default home app.
+
+### The Home button on Fire TV
+
+Fire OS always gives the Home button to its own launcher. Perseid includes an
+optional accessibility service that opens Perseid whenever that home screen
+appears, including after a restart. The service is told only when a window of
+Amazon's launcher opens. It cannot read the screen or your key presses. Amazon's
+launcher stays installed and keeps running in the background.
+
+Open Fire TV settings from the Settings card in Perseid. Opened any other way, they
+sometimes lose the race and Perseid appears instead; just try again.
+
+First check whether another accessibility service is already on:
+
+```bash
+adb shell settings get secure enabled_accessibility_services
+```
+
+If that prints `null` or nothing, turn Perseid's on. Otherwise add it to the
+existing value, separated by a colon, or you will turn the other service off.
+
+```bash
+adb shell settings put secure enabled_accessibility_services io.github.samaral79.perseid/io.github.samaral79.perseid.HomeButtonService
+adb shell settings put secure accessibility_enabled 1
+```
+
+Force-stopping Perseid also turns the service off; run the commands again to turn it
+back on. To go back to Amazon's home screen, turn it off, or uninstall Perseid:
+
+```bash
+adb shell settings delete secure enabled_accessibility_services
+```
 
 ## Your own wallpaper
 
-Copy a JPEG to `Pictures/perseid.jpg`, let Perseid read it, and restart the app:
+Copy a JPEG to `Pictures/perseid.jpg` and let Perseid read it:
 
 ```bash
 adb push my-wallpaper.jpg /sdcard/Pictures/perseid.jpg
 adb shell pm grant io.github.samaral79.perseid android.permission.READ_EXTERNAL_STORAGE
-adb shell am force-stop io.github.samaral79.perseid
 ```
 
 On Android 13 or newer, grant `android.permission.READ_MEDIA_IMAGES` instead.
+
+Open another app and come back to Perseid to see it. Delete the file to return to
+the bundled wallpaper.
 
 ## Building
 

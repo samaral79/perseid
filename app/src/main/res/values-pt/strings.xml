@@ -8,4 +8,6 @@
     <string name="dock_full">A dock está cheia. Tira uma app primeiro.</string>
     <string name="move_hint">◀  ▶  para mover, OK para terminar</string>
     <string name="cannot_open">Não foi possível abrir %1$s</string>
+    <string name="home_button">Botão Home do Perseid</string>
+    <string name="home_button_description">Abre o Perseid quando aparece o ecrã inicial do Fire TV. Não consegue ler o ecrã nem as teclas.</string>
 </resources>
