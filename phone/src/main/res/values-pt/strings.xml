@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings">Definições do Perseid</string>
+    <string name="search">Procurar apps</string>
+    <string name="add_to_dock">Adicionar à dock</string>
+    <string name="remove_from_dock">Tirar da dock</string>
+    <string name="move_left">Mover para a esquerda</string>
+    <string name="move_right">Mover para a direita</string>
+    <string name="hide">Esconder</string>
+    <string name="app_info">Informações da app</string>
+    <string name="uninstall">Desinstalar</string>
+    <string name="dock_full">A dock está cheia. Tira uma app primeiro.</string>
+    <string name="cannot_open">Não foi possível abrir %1$s</string>
+    <string name="wallpaper">Fundo</string>
+    <string name="wallpaper_bundled">Céu noturno</string>
+    <string name="wallpaper_photo">A tua foto</string>
+    <string name="wallpaper_system">Fundo do telemóvel</string>
+    <string name="choose_photo">Escolher uma foto…</string>
+    <string name="photo_failed">Não foi possível usar essa foto</string>
+    <string name="dim">Escurecer o fundo</string>
+    <string name="dock_background">Fundo da dock</string>
+    <string name="glass">Vidro</string>
+    <string name="none">Nenhum</string>
+    <string name="app_names">Nomes das apps</string>
+    <string name="clock">Relógio</string>
+    <string name="clock_time">Hora</string>
+    <string name="clock_date">Data e hora</string>
+    <string name="app_list">Apps na lista</string>
+    <string name="shown">Visível</string>
+    <string name="hidden">Escondida</string>
+    <string name="off">Desligado</string>
+    <string name="default_home">App inicial predefinida</string>
+    <string name="android_settings">Definições do Android</string>
+</resources>

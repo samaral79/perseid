@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Perseid"
-include(":app")
+include(":app", ":phone")

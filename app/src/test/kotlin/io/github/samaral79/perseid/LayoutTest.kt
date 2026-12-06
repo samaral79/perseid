@@ -1,5 +1,7 @@
 package io.github.samaral79.perseid
 
+import io.github.samaral79.perseid.shared.Blur
+import io.github.samaral79.perseid.shared.cycle
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

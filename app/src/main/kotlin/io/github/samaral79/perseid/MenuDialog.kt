@@ -8,6 +8,7 @@ import android.view.Gravity
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.LinearLayout
 import android.widget.TextView
+import io.github.samaral79.perseid.shared.dp
 
 /** A small centred menu. Drawn by us because Fire OS restyles the system dialogs. */
 class MenuDialog(

@@ -18,6 +18,8 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import io.github.samaral79.perseid.shared.cycle
+import io.github.samaral79.perseid.shared.dp
 import kotlin.concurrent.thread
 
 /** A side panel over the home screen, so changes can be seen as they are made. */

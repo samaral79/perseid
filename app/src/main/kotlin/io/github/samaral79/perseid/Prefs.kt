@@ -55,6 +55,3 @@ class Prefs(context: Context) {
         val DIM_LEVELS = listOf(0, 20, 40, 60)
     }
 }
-
-/** The option [step] places after [current], wrapping around. */
-fun <T> List<T>.cycle(current: T, step: Int): T = this[(indexOf(current) + step).mod(size)]

@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Draws Perseid's bundled wallpaper, banner and icon from scratch. Needs numpy and Pillow."""
+"""Draws Perseid's bundled wallpapers, banner and icon from scratch. Needs numpy and Pillow."""
 import sys
 from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-OUT = Path(__file__).parent.parent / "app/src/main/res/drawable-nodpi"
+ROOT = Path(__file__).parent.parent
+OUT = ROOT / "app/src/main/res/drawable-nodpi"
+PHONE_OUT = ROOT / "phone/src/main/res/drawable-nodpi"
 W, H = 1920, 1080
 rng = np.random.default_rng(812)  # the Perseids peak around 12 August
 
@@ -64,11 +66,12 @@ def hills(img):
     for base, amp, color in [(800, 70, (46, 32, 78)), (880, 60, (26, 20, 52)), (960, 50, (10, 9, 26))]:
         phase = rng.random(5) * 6.28
         ridge = sum(np.sin(x / W * 6.28 * (k + 1) * 0.8 + phase[k]) / (k + 1) for k in range(5))
-        d.polygon([(0, H), *zip(x.tolist(), (base - ridge * amp).tolist()), (W, H)], fill=color)
+        d.polygon([(0, H), *zip(x.tolist(), (H - 1080 + base - ridge * amp).tolist()), (W, H)], fill=color)
     return img
 
 
 def main(font_path):
+    global W, H
     OUT.mkdir(parents=True, exist_ok=True)
     wall = hills(meteor(sky(), (1430, 330), (1130, 180), 5))
     wall.save(OUT / "wallpaper.jpg", quality=92)
@@ -84,6 +87,11 @@ def main(font_path):
     ImageDraw.Draw(mask).rounded_rectangle((0, 0, 767, 767), 170, fill=255)
     icon.putalpha(mask.resize((192, 192), Image.LANCZOS))
     icon.save(OUT / "icon.png")
+
+    W, H = 1080, 2340
+    PHONE_OUT.mkdir(parents=True, exist_ok=True)
+    icon.save(PHONE_OUT / "icon.png")
+    hills(meteor(sky(), (800, 960), (480, 790), 6)).save(PHONE_OUT / "wallpaper.jpg", quality=92)
 
 
 if __name__ == "__main__":

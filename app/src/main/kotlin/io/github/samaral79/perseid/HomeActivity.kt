@@ -21,6 +21,8 @@ import android.widget.ScrollView
 import android.widget.TextClock
 import android.widget.TextView
 import android.widget.Toast
+import io.github.samaral79.perseid.shared.GlassLayout
+import io.github.samaral79.perseid.shared.dp
 import java.util.concurrent.Executors
 
 class HomeActivity : Activity() {

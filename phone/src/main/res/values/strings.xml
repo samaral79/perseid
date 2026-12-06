@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Perseid</string>
+    <string name="settings">Perseid settings</string>
+    <string name="search">Search apps</string>
+    <string name="add_to_dock">Add to dock</string>
+    <string name="remove_from_dock">Remove from dock</string>
+    <string name="move_left">Move left</string>
+    <string name="move_right">Move right</string>
+    <string name="hide">Hide</string>
+    <string name="app_info">App info</string>
+    <string name="uninstall">Uninstall</string>
+    <string name="dock_full">The dock is full. Remove an app first.</string>
+    <string name="cannot_open">Could not open %1$s</string>
+    <string name="wallpaper">Wallpaper</string>
+    <string name="wallpaper_bundled">Night sky</string>
+    <string name="wallpaper_photo">Your photo</string>
+    <string name="wallpaper_system">Phone wallpaper</string>
+    <string name="choose_photo">Choose a photo…</string>
+    <string name="photo_failed">Could not use that photo</string>
+    <string name="dim">Darken wallpaper</string>
+    <string name="dock_background">Dock background</string>
+    <string name="glass">Glass</string>
+    <string name="none">None</string>
+    <string name="app_names">App names</string>
+    <string name="clock">Clock</string>
+    <string name="clock_time">Time</string>
+    <string name="clock_date">Date and time</string>
+    <string name="app_list">Apps in the list</string>
+    <string name="shown">Shown</string>
+    <string name="hidden">Hidden</string>
+    <string name="off">Off</string>
+    <string name="default_home">Default home app</string>
+    <string name="android_settings">Android settings</string>
+</resources>

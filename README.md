@@ -41,7 +41,7 @@ device so far: a Fire TV Stick 4K Max (2nd gen) with Fire OS 8.
 Turn on ADB debugging on the TV, then build and install:
 
 ```bash
-./gradlew assembleRelease
+./gradlew :app:assembleRelease
 adb connect TV_IP_ADDRESS
 adb install -r app/build/outputs/apk/release/app-release.apk
 ```
@@ -92,17 +92,31 @@ adb push my-wallpaper.jpg /sdcard/Pictures/
 Then choose it under Settings > Wallpaper. The first time, Perseid asks for access to
 your pictures. It uses this only to list and show wallpapers.
 
+## On a phone
+
+`phone/` holds a touch version with the same look: a clock, a glass dock, and an app
+list with search that you pull up from the bottom. Hold an app for its menu, or hold
+the wallpaper for settings. It needs Android 13 or newer.
+
+It is new and **has not been tested on a device yet**. Your current home app stays
+installed, and you choose the default one in Android's settings.
+
+```bash
+./gradlew :phone:assembleRelease
+adb install -r phone/build/outputs/apk/release/phone-release.apk
+```
+
 ## Building
 
 You need JDK 17 or newer and the Android SDK (platform 36, build tools 37.0.0).
 Perseid is plain Kotlin and Android views, with no runtime libraries.
 
-Run the tests with `./gradlew testDebugUnitTest`.
+Run the tests with `./gradlew testDebugUnitTest`. Code used by both apps is in `shared/`.
 
 Without a `keystore.properties` file, release builds are signed with your debug
 key. That is fine for your own TV, but not for sharing APKs.
 
-The bundled wallpaper, banner and icon are drawn by `tools/make_art.py`.
+The bundled wallpapers, banner and icon are drawn by `tools/make_art.py`.
 
 ## License
 
