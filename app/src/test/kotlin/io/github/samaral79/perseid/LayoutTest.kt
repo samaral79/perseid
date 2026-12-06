@@ -1,6 +1,7 @@
 package io.github.samaral79.perseid
 
 import io.github.samaral79.perseid.shared.Blur
+import io.github.samaral79.perseid.shared.Direction
 import io.github.samaral79.perseid.shared.cycle
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -37,12 +38,28 @@ class LayoutTest {
         assertTrue(Dock.initial(emptyList(), emptySet()).isEmpty())
     }
 
-    @Test fun `dock move swaps neighbours and stops at the ends`() {
-        val dock = listOf("a", "b", "c")
-        assertEquals(listOf("b", "a", "c"), Dock.move(dock, "a", 1))
-        assertEquals(dock, Dock.move(dock, "a", -1))
-        assertEquals(dock, Dock.move(dock, "c", 1))
-        assertEquals(dock, Dock.move(dock, "missing", 1))
+    @Test fun `dock move swaps neighbours and stops at the outer ends`() {
+        val docks = listOf(listOf("a", "b", "c"))
+        assertEquals(listOf(listOf("b", "a", "c")), Dock.move(docks, "a", 1))
+        assertEquals(docks, Dock.move(docks, "a", -1))
+        assertEquals(docks, Dock.move(docks, "c", 1))
+        assertEquals(docks, Dock.move(docks, "missing", 1))
+    }
+
+    @Test fun `dock move crosses into the next dock when it has room`() {
+        val docks = listOf(listOf("a", "b"), listOf("c"), emptyList())
+        assertEquals(listOf(listOf("a"), listOf("b", "c"), emptyList()), Dock.move(docks, "b", 1))
+        assertEquals(listOf(listOf("a", "b", "c"), emptyList(), emptyList()), Dock.move(docks, "c", -1))
+        assertEquals(listOf(listOf("a", "b"), emptyList(), listOf("c")), Dock.move(docks, "c", 1))
+        val full = listOf(listOf("a"), List(Dock.SIZE) { "x$it" })
+        assertEquals(full, Dock.move(full, "a", 1))
+    }
+
+    @Test fun `docks survive being saved, including empty ones and the old format`() {
+        for (docks in listOf(listOf(listOf("a", "b"), emptyList(), listOf("c")), listOf(emptyList()), listOf(emptyList(), emptyList()))) {
+            assertEquals(docks, Dock.decode(Dock.encode(docks)))
+        }
+        assertEquals(listOf(listOf("a", "b")), Dock.decode("a\nb"))
     }
 
     @Test fun `options wrap around in both directions`() {

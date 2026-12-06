@@ -1,6 +1,6 @@
 package io.github.samaral79.perseid
 
-enum class Direction { LEFT, RIGHT, UP, DOWN }
+import io.github.samaral79.perseid.shared.Direction
 
 /** Focus movement inside a grid filled row by row. */
 object GridNav {
@@ -21,6 +21,7 @@ object GridNav {
 
 object Dock {
     const val SIZE = 6
+    val COUNTS = listOf(1, 2, 3)
 
     private val preferred = listOf(
         "com.netflix.ninja",
@@ -37,11 +38,31 @@ object Dock {
             .distinct()
             .take(SIZE)
 
-    /** Swaps [id] with its neighbour; returns the list unchanged at either end. */
-    fun move(dock: List<String>, id: String, step: Int): List<String> {
-        val from = dock.indexOf(id)
+    /**
+     * Moves [id] one place. Past either end of its dock it goes to the next one, if that has
+     * room; otherwise nothing changes.
+     */
+    fun move(docks: List<List<String>>, id: String, step: Int): List<List<String>> {
+        val at = docks.indexOfFirst { id in it }
+        if (at < 0) return docks
+        val from = docks[at].indexOf(id)
         val to = from + step
-        if (from < 0 || to !in dock.indices) return dock
-        return dock.toMutableList().apply { this[from] = this[to]; this[to] = id }
+        val result = docks.map { it.toMutableList() }
+        if (to in docks[at].indices) {
+            result[at][from] = docks[at][to]
+            result[at][to] = id
+            return result
+        }
+        val next = at + step
+        if (next !in docks.indices || docks[next].size >= SIZE) return docks
+        result[at].removeAt(from)
+        if (step > 0) result[next].add(0, id) else result[next].add(id)
+        return result
     }
+
+    /** One app per line and a blank line between docks, so a single dock reads as it always did. */
+    fun encode(docks: List<List<String>>): String = docks.joinToString("\n\n") { it.joinToString("\n") }
+
+    fun decode(text: String): List<List<String>> =
+        text.split("\n\n").map { dock -> dock.split('\n').filter { it.isNotEmpty() } }
 }

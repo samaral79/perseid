@@ -18,14 +18,17 @@ night sky. No ads, no recommendations, no account, and no internet permission.
 | ▲ on the top row, or Back | Return to the dock |
 | Hold OK, or ☰ | Move an app, add it to or remove it from the dock, or hide it from the grid |
 
-The dock holds up to six apps.
+A dock holds up to six apps, and you can have up to three docks side by side: go past
+the last app to reach the next one.
+
+There is also a game of Snake in the grid. Steer with the arrows; OK pauses.
 
 ## Settings
 
 The Settings card, last in the grid, opens a panel where you can change:
 
 - the wallpaper, and how dark it is
-- the dock background: glass or none
+- the number of docks, and their background: glass or none
 - app names: when selected, always or never
 - the clock: time, date and time, or off
 - which apps appear in the grid
@@ -51,14 +54,19 @@ it as the default home app.
 
 ### The Home button on Fire TV
 
-Fire OS always gives the Home button to its own launcher. Perseid includes an
-optional accessibility service that opens Perseid whenever that home screen
-appears, including after a restart. The service is told only when a window of
-Amazon's launcher opens. It cannot read the screen or your key presses. Amazon's
-launcher stays installed and keeps running in the background.
+Fire OS always gives the Home button to its own launcher, and other apps never see the
+key. Perseid includes an optional accessibility service that opens Perseid as soon as
+that home screen appears, including after a restart. You may see Amazon's home screen
+for a fraction of a second.
 
-Open Fire TV settings from the Settings panel in Perseid. Opened any other way, they
-sometimes lose the race and Perseid appears instead; just try again.
+The service is told when a window of Amazon's launcher opens, and which remote buttons
+are pressed. It uses the buttons only to open Perseid's grid with the Apps button, and to
+let Fire TV settings through after the Settings or voice button. It cannot read the
+screen, and Perseid has no internet permission. Holding Home still opens Amazon's quick
+settings. Amazon's launcher stays installed and keeps running in the background.
+
+If another app opens Fire TV settings, Perseid may appear instead. Open them from the
+Settings panel in Perseid.
 
 First check whether another accessibility service is already on:
 

@@ -53,6 +53,12 @@
             android:label="@string/settings"
             android:theme="@style/Theme.Perseid.Panel" />
 
+        <activity
+            android:name=".SnakeActivity"
+            android:configChanges="keyboard|keyboardHidden|navigation|screenSize|smallestScreenSize|screenLayout|orientation"
+            android:exported="false"
+            android:label="@string/snake" />
+
         <service
             android:name=".HomeButtonService"
             android:exported="true"

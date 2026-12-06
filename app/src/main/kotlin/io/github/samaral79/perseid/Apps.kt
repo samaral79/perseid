@@ -23,6 +23,8 @@ class AppEntry(
 
 object Apps {
     const val SETTINGS_ID = "settings"
+    const val ADD_ID = "add"
+    private const val SNAKE_ID = "snake"
 
     private const val CARD_WIDTH = 320
     private const val CARD_HEIGHT = 180
@@ -49,16 +51,26 @@ object Apps {
             .distinctBy { it.activityInfo.packageName }
             .filter { it.activityInfo.packageName !in setOf(context.packageName, DIAGNOSTICS) }
             .map { entry(pm, it) }
+            .plus(own(context, SNAKE_ID, R.string.snake, R.drawable.ic_snake, Color.rgb(34, 28, 84), SnakeActivity::class.java))
             .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.label })
-        val settings = AppEntry(
-            id = SETTINGS_ID,
-            label = context.getString(R.string.settings),
-            image = iconCard(context.getDrawable(R.drawable.ic_settings)!!, Color.rgb(70, 74, 92)),
-            intent = Intent(context, SettingsActivity::class.java),
-            userInstalled = false,
+        val settings = own(
+            context, SETTINGS_ID, R.string.settings, R.drawable.ic_settings, Color.rgb(70, 74, 92), SettingsActivity::class.java,
         )
         return (apps + settings).also { cached = it }
     }
+
+    /** Stands in an empty dock; opens the grid to choose from. */
+    fun addCard(context: Context): AppEntry =
+        own(context, ADD_ID, R.string.add_apps, R.drawable.ic_add, Color.rgb(44, 47, 66), HomeActivity::class.java)
+
+    /** A card for one of Perseid's own screens. */
+    private fun own(context: Context, id: String, label: Int, icon: Int, color: Int, screen: Class<*>) = AppEntry(
+        id = id,
+        label = context.getString(label),
+        image = iconCard(context.getDrawable(icon)!!, color),
+        intent = Intent(context, screen),
+        userInstalled = false,
+    )
 
     private fun query(pm: PackageManager, category: String): List<ResolveInfo> =
         pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(category), 0)

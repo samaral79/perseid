@@ -106,6 +106,9 @@ class SettingsActivity : Activity() {
         Row(getString(R.string.dim), {
             if (prefs.dim == 0) getString(R.string.off) else "${prefs.dim}%"
         }, steps = true) { prefs.dim = Prefs.DIM_LEVELS.cycle(prefs.dim, it) },
+        Row(getString(R.string.docks), { prefs.dockCount.toString() }, steps = true) {
+            prefs.dockCount = Dock.COUNTS.cycle(prefs.dockCount, it)
+        },
         Row(getString(R.string.dock_background), {
             getString(if (prefs.dockGlass) R.string.glass else R.string.none)
         }, steps = true) { prefs.dockGlass = !prefs.dockGlass },

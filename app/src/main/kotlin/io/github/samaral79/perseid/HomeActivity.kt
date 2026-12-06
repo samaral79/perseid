@@ -21,6 +21,7 @@ import android.widget.ScrollView
 import android.widget.TextClock
 import android.widget.TextView
 import android.widget.Toast
+import io.github.samaral79.perseid.shared.Direction
 import io.github.samaral79.perseid.shared.GlassLayout
 import io.github.samaral79.perseid.shared.dp
 import java.util.concurrent.Executors
@@ -36,7 +37,8 @@ class HomeActivity : Activity() {
     private lateinit var hint: TextView
 
     private var apps: List<AppEntry> = emptyList()
-    private var dockIds: List<String> = emptyList()
+    private var docks: List<List<String>> = emptyList()
+    private var page = 0
     private var gridOpen = false
     private var wallpaperLoaded = false // only touched on the worker
     private var moving: TileView? = null
@@ -45,7 +47,7 @@ class HomeActivity : Activity() {
     private val prefChanges = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         when (key) {
             Prefs.WALLPAPER -> loadWallpaper()
-            Prefs.HIDDEN, Prefs.NAMES -> render()
+            Prefs.HIDDEN, Prefs.NAMES, Prefs.DOCK_COUNT -> render()
             Prefs.DIM, Prefs.DOCK_GLASS, Prefs.CLOCK -> applyLook()
         }
     }
@@ -69,6 +71,7 @@ class HomeActivity : Activity() {
         hint = findViewById(R.id.hint)
         grid.columnCount = COLUMNS
         dock.visibility = View.INVISIBLE
+        gridOpen = intent.getBooleanExtra(EXTRA_SHOW_APPS, false)
         showHint()
         applyLook()
         prefs.store.registerOnSharedPreferenceChangeListener(prefChanges)
@@ -94,11 +97,17 @@ class HomeActivity : Activity() {
         super.onDestroy()
     }
 
-    /** Home was pressed while we are already showing. */
+    /** Home or Apps was pressed while we are already running. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (apps.isEmpty()) return // still loading
         stopMoving()
-        closeGrid()
+        if (intent.getBooleanExtra(EXTRA_SHOW_APPS, false)) {
+            openGrid()
+        } else {
+            if (page != 0) showPage(0, focusLast = false)
+            closeGrid()
+        }
     }
 
     // Loading
@@ -123,18 +132,26 @@ class HomeActivity : Activity() {
             runOnUiThread {
                 if (isDestroyed) return@runOnUiThread
                 apps = loaded
-                dockIds = prefs.dock ?: Dock.initial(
-                    loaded.map { it.id },
-                    loaded.filter { it.userInstalled }.map { it.id }.toSet(),
+                docks = prefs.docks ?: listOf(
+                    Dock.initial(
+                        loaded.map { it.id },
+                        loaded.filter { it.userInstalled }.map { it.id }.toSet(),
+                    )
                 )
                 render()
             }
         }
     }
 
-    private fun saveDock(ids: List<String>) {
-        dockIds = ids
-        prefs.dock = ids
+    /** The docks on screen, with only the apps that are installed. */
+    private fun shownDocks(): List<List<String>> {
+        val installed = apps.map { it.id }.toSet()
+        return List(prefs.dockCount) { i -> docks.getOrElse(i) { emptyList() }.filter { it in installed } }
+    }
+
+    private fun saveDocks(shown: List<List<String>>) {
+        docks = shown + docks.drop(shown.size)
+        prefs.docks = docks
     }
 
     // Showing
@@ -151,16 +168,7 @@ class HomeActivity : Activity() {
     }
 
     private fun render(focusId: String? = focusedTile()?.app?.id) {
-        moving = null
-        showHint()
-        val byId = apps.associateBy { it.id }
-        dock.removeAllViews()
-        dockIds.mapNotNull { byId[it] }.take(Dock.SIZE).forEach { app ->
-            dock.addView(tile(app), LinearLayout.LayoutParams(WRAP, WRAP).apply {
-                marginStart = dock.dp(GAP / 2)
-                marginEnd = dock.dp(GAP / 2)
-            })
-        }
+        renderDock()
         grid.removeAllViews()
         val hidden = prefs.hidden
         apps.filter { it.id !in hidden }.forEach { app ->
@@ -168,15 +176,46 @@ class HomeActivity : Activity() {
                 setMargins(grid.dp(GAP / 2), 0, grid.dp(GAP / 2), grid.dp(GAP / 2))
             })
         }
-        dock.visibility = if (dock.childCount == 0) View.INVISIBLE else View.VISIBLE
-
-        if (dock.childCount == 0) gridOpen = true
+        dock.visibility = View.VISIBLE
         // Wait for layout: the grid is placed below the dock's final height.
         dock.post { if (gridOpen) openGrid(focusId) else closeGrid(focusId) }
     }
 
+    private fun renderDock() {
+        page = page.coerceAtMost(prefs.dockCount - 1)
+        moving = null
+        showHint()
+        val byId = apps.associateBy { it.id }
+        val shown = shownDocks()[page].take(Dock.SIZE).mapNotNull { byId[it] }.ifEmpty { listOf(Apps.addCard(this)) }
+        dock.removeAllViews()
+        shown.forEach { app ->
+            dock.addView(tile(app), LinearLayout.LayoutParams(WRAP, WRAP).apply {
+                marginStart = dock.dp(GAP / 2)
+                marginEnd = dock.dp(GAP / 2)
+            })
+        }
+    }
+
+    /** Slides another dock in, as if all of them were side by side. */
+    private fun showPage(next: Int, focusLast: Boolean, then: () -> Unit = {}) {
+        val from = if (next > page) 1 else -1
+        page = next
+        renderDock()
+        dock.translationX = from * dock.dp(90f)
+        dock.alpha = 0.2f
+        dock.animate().translationX(0f).alpha(1f).setDuration(DURATION)
+            .setInterpolator(DecelerateInterpolator(1.6f))
+            .setUpdateListener { dock.invalidate() }
+            .start()
+        // New views can only take focus once they have a size.
+        dock.post {
+            if (!gridOpen) focus(if (focusLast) dock.tiles().last() else dock.tiles().first())
+            then()
+        }
+    }
+
     private fun tile(app: AppEntry) = TileView(this, app, prefs.names).apply {
-        setOnClickListener { launch(app) }
+        setOnClickListener { if (app.id == Apps.ADD_ID) openGrid() else launch(app) }
         setOnLongClickListener { showMenu(this); true }
     }
 
@@ -185,7 +224,7 @@ class HomeActivity : Activity() {
         gridOpen = true
         val top = dock.dp(GRID_DOCK_TOP)
         gridScroll.layoutParams = (gridScroll.layoutParams as FrameLayout.LayoutParams).apply {
-            topMargin = if (dock.childCount == 0) top else top + dock.height
+            topMargin = top + dock.height
         }
         gridScroll.visibility = View.VISIBLE
         animate(blur, alpha = 1f)
@@ -196,7 +235,6 @@ class HomeActivity : Activity() {
     }
 
     private fun closeGrid(focusId: String? = null) {
-        if (dock.childCount == 0) return
         gridOpen = false
         focus(dock.tiles().find { it.app.id == focusId } ?: dock.tiles().first())
         animate(blur, alpha = 0f)
@@ -225,7 +263,8 @@ class HomeActivity : Activity() {
     }
 
     private fun showHint() {
-        hint.text = if (moving != null) getString(R.string.move_hint) else getString(R.string.all_apps) + "  ▾"
+        val dots = if (prefs.dockCount == 1) "" else List(prefs.dockCount) { if (it == page) "●" else "○" }.joinToString(" ") + "      "
+        hint.text = dots + if (moving != null) getString(R.string.move_hint) else getString(R.string.all_apps) + "  ▾"
     }
 
     // Remote control
@@ -267,8 +306,11 @@ class HomeActivity : Activity() {
         if (tile.parent === dock) {
             val index = dock.indexOfChild(tile)
             when (direction) {
-                Direction.LEFT -> dock.tiles().getOrNull(index - 1)?.let(::focus)
-                Direction.RIGHT -> dock.tiles().getOrNull(index + 1)?.let(::focus)
+                Direction.LEFT ->
+                    if (index > 0) focus(dock.tiles()[index - 1]) else if (page > 0) showPage(page - 1, focusLast = true)
+                Direction.RIGHT ->
+                    if (index < dock.childCount - 1) focus(dock.tiles()[index + 1])
+                    else if (page < prefs.dockCount - 1) showPage(page + 1, focusLast = false)
                 Direction.DOWN -> openGrid(column = index)
                 Direction.UP -> Unit
             }
@@ -285,7 +327,8 @@ class HomeActivity : Activity() {
     @Deprecated("Enough for a TV remote; predictive back is a touch gesture")
     override fun onBackPressed() {
         when {
-            gridOpen && dock.childCount > 0 -> closeGrid()
+            gridOpen -> closeGrid()
+            page > 0 -> showPage(0, focusLast = false)
             !isHome() -> finish()
         }
     }
@@ -312,23 +355,30 @@ class HomeActivity : Activity() {
 
     private fun showMenu(tile: TileView) {
         val id = tile.app.id
-        val inDock = dock.tiles().any { it.app.id == id }
-        val actions = buildList {
-            if (tile.parent === dock) add(R.string.move to { startMoving(tile) })
-            if (inDock) add(R.string.remove_from_dock to { saveDock(dockIds - id); render() })
-            else add(R.string.add_to_dock to { addToDock(id) })
-            if (tile.parent === grid && id != Apps.SETTINGS_ID) add(R.string.hide to { prefs.hidden += id })
+        if (id == Apps.ADD_ID) return
+        val shown = shownDocks()
+        val actions = buildList<Pair<String, () -> Unit>> {
+            if (tile.parent === dock) add(getString(R.string.move) to { startMoving(tile) })
+            if (shown.any { id in it }) {
+                add(getString(R.string.remove_from_dock) to { saveDocks(shown.map { it - id }); render() })
+            } else if (shown.size == 1) {
+                add(getString(R.string.add_to_dock) to { addToDock(id, 0) })
+            } else {
+                shown.indices.forEach { add(getString(R.string.add_to_dock_number, it + 1) to { addToDock(id, it) }) }
+            }
+            if (tile.parent === grid && id != Apps.SETTINGS_ID) add(getString(R.string.hide) to { prefs.hidden += id })
         }
         MenuDialog(this, tile.app.label, actions).show()
     }
 
-    private fun addToDock(id: String) {
-        val visible = dock.tiles().map { it.app.id }
-        if (visible.size >= Dock.SIZE) {
+    private fun addToDock(id: String, number: Int) {
+        val shown = shownDocks()
+        if (shown[number].size >= Dock.SIZE) {
             toast(getString(R.string.dock_full))
             return
         }
-        saveDock(visible + id)
+        saveDocks(shown.mapIndexed { i, ids -> if (i == number) ids + id else ids })
+        page = number
         render()
     }
 
@@ -341,10 +391,15 @@ class HomeActivity : Activity() {
 
     private fun moveTile(step: Int) {
         val tile = moving ?: return
-        val before = dock.tiles().map { it.app.id }
-        val after = Dock.move(before, tile.app.id, step)
+        val id = tile.app.id
+        val before = shownDocks()
+        val after = Dock.move(before, id, step)
         if (after == before) return
-        saveDock(after)
+        saveDocks(after)
+        if (id !in after[page]) {
+            showPage(page + step, focusLast = step < 0) { dock.tiles().find { it.app.id == id }?.let(::startMoving) }
+            return
+        }
         // Move the neighbour instead, so the focused tile never leaves the window.
         val index = dock.indexOfChild(tile)
         val neighbour = dock.getChildAt(index + step)
@@ -364,13 +419,15 @@ class HomeActivity : Activity() {
 
     private fun ViewGroup.tiles(): List<TileView> = List(childCount) { getChildAt(it) as TileView }
 
-    private companion object {
-        const val COLUMNS = 6
-        const val GAP = 16
-        const val GRID_DOCK_TOP = 60
-        const val DURATION = 320L
-        const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
-        val FINISH_KEYS = setOf(
+    companion object {
+        const val EXTRA_SHOW_APPS = "show_apps"
+
+        private const val COLUMNS = 6
+        private const val GAP = 16
+        private const val GRID_DOCK_TOP = 60
+        private const val DURATION = 320L
+        private const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
+        private val FINISH_KEYS = setOf(
             KeyEvent.KEYCODE_BACK,
             KeyEvent.KEYCODE_DPAD_CENTER,
             KeyEvent.KEYCODE_ENTER,

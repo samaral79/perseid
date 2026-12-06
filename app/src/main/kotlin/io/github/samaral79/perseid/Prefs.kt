@@ -10,10 +10,19 @@ enum class NameStyle { FOCUSED, ALWAYS, NEVER }
 class Prefs(context: Context) {
     val store: SharedPreferences = context.getSharedPreferences("home", Context.MODE_PRIVATE)
 
-    /** Dock apps in order, or null before the first change. */
-    var dock: List<String>?
-        get() = store.getString(DOCK, null)?.split('\n')?.filter { it.isNotEmpty() }
-        set(value) = store.edit().putString(DOCK, value?.joinToString("\n")).apply()
+    /** The apps of each dock in order, or null before the first change. */
+    var docks: List<List<String>>?
+        get() = store.getString(DOCK, null)?.let(Dock::decode)
+        set(value) = store.edit().putString(DOCK, value?.let(Dock::encode)).apply()
+
+    /** How many docks to show. Apps in docks beyond that are kept for later. */
+    var dockCount: Int
+        get() = store.getInt(DOCK_COUNT, 1)
+        set(value) = store.edit().putInt(DOCK_COUNT, value).apply()
+
+    var snakeBest: Int
+        get() = store.getInt(SNAKE_BEST, 0)
+        set(value) = store.edit().putInt(SNAKE_BEST, value).apply()
 
     /** Apps left out of the grid. They can still be in the dock. */
     var hidden: Set<String>
@@ -44,6 +53,8 @@ class Prefs(context: Context) {
 
     companion object {
         const val DOCK = "dock"
+        const val DOCK_COUNT = "dock_count"
+        const val SNAKE_BEST = "snake_best"
         const val HIDDEN = "hidden"
         const val WALLPAPER = "wallpaper"
         const val DIM = "dim"

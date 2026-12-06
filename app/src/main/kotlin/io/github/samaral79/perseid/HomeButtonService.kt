@@ -5,19 +5,17 @@ import android.content.Intent
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
 
 /**
- * Opens Perseid whenever Amazon's home screen appears. Fire OS gives its own launcher a
- * priority no other app can have, so being set as the default home app is not enough.
- * Off until the user enables it over ADB (see README).
+ * Makes the Home button lead to Perseid. Fire OS gives its own launcher a priority no other app
+ * can have, and never shows the Home key to apps, so we react as soon as Amazon's home screen
+ * appears. Off until the user enables it over ADB (see README).
  */
 class HomeButtonService : AccessibilityService() {
-
     private val handler = Handler(Looper.getMainLooper())
-    private val openHome = Runnable {
-        startActivity(Intent(this, HomeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    }
+    private val openHome = Runnable { open(showApps = false) }
 
     override fun onServiceConnected() {
         enabled = true
@@ -26,16 +24,29 @@ class HomeButtonService : AccessibilityService() {
         if (SystemClock.elapsedRealtime() < BOOT_WINDOW_MS) openHome.run()
     }
 
+    override fun onKeyEvent(event: KeyEvent): Boolean = when (event.keyCode) {
+        // The Apps button would open Amazon's app list.
+        KeyEvent.KEYCODE_ALL_APPS -> {
+            if (event.action == KeyEvent.ACTION_UP) open(showApps = true)
+            true
+        }
+        KeyEvent.KEYCODE_SETTINGS, KeyEvent.KEYCODE_ASSIST, KeyEvent.KEYCODE_VOICE_ASSIST, KeyEvent.KEYCODE_SEARCH -> {
+            expectSettings()
+            false
+        }
+        else -> false
+    }
+
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         val screen = event.className ?: return
+        if (!screen.contains("Activity")) return
+        handler.removeCallbacks(openHome)
         if (screen.contains("HomeActivity")) {
-            if (SystemClock.elapsedRealtime() < settingsExpectedUntil) return
-            handler.removeCallbacks(openHome)
-            handler.postDelayed(openHome, SETTLE_MS)
-        } else if (screen.contains("Activity")) {
             // Fire TV settings live in Amazon's launcher, which shows its home screen for a
-            // moment before opening them.
-            handler.removeCallbacks(openHome)
+            // moment before opening them. Give them time when we know they are coming.
+            val settingsComing = SystemClock.elapsedRealtime() < settingsExpectedUntil
+            if (settingsComing) handler.postDelayed(openHome, SETTINGS_SETTLE_MS) else openHome.run()
+        } else {
             settingsExpectedUntil = 0
         }
     }
@@ -48,10 +59,16 @@ class HomeButtonService : AccessibilityService() {
         return super.onUnbind(intent)
     }
 
+    private fun open(showApps: Boolean) = startActivity(
+        Intent(this, HomeActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+            .putExtra(HomeActivity.EXTRA_SHOW_APPS, showApps)
+    )
+
     companion object {
         private const val BOOT_WINDOW_MS = 3 * 60_000L
-        private const val SETTLE_MS = 250L
-        private const val SETTINGS_WAIT_MS = 4_000L
+        private const val SETTINGS_SETTLE_MS = 2_000L
+        private const val SETTINGS_WAIT_MS = 6_000L
 
         private var settingsExpectedUntil = 0L
 
@@ -59,7 +76,7 @@ class HomeButtonService : AccessibilityService() {
         var enabled = false
             private set
 
-        /** Call before opening Fire TV settings, which can be slow to replace Amazon's home screen. */
+        /** Call before opening Fire TV settings. */
         fun expectSettings() {
             settingsExpectedUntil = SystemClock.elapsedRealtime() + SETTINGS_WAIT_MS
         }

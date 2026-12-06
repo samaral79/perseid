@@ -10,7 +10,7 @@
     <string name="move_hint">◀  ▶  to move, OK to finish</string>
     <string name="cannot_open">Could not open %1$s</string>
     <string name="home_button">Perseid Home button</string>
-    <string name="home_button_description">Opens Perseid when the Fire TV home screen appears. It cannot read the screen or your key presses.</string>
+    <string name="home_button_description">Opens Perseid with the Home and Apps buttons. It sees remote button presses, only to recognise the Apps, Settings and voice buttons, and cannot read the screen.</string>
     <string name="hide">Hide</string>
     <string name="wallpaper">Wallpaper</string>
     <string name="bundled_wallpaper">Night sky</string>
@@ -34,4 +34,13 @@
     <string name="off">Off</string>
     <string name="fire_tv_settings">Fire TV settings</string>
     <string name="device_settings">Device settings</string>
+    <string name="docks">Docks</string>
+    <string name="add_to_dock_number">Add to dock %1$d</string>
+    <string name="add_apps">Add apps</string>
+    <string name="snake">Snake</string>
+    <string name="snake_start">Press an arrow to start</string>
+    <string name="snake_paused">Paused. OK to continue</string>
+    <string name="snake_over">Game over. OK to play again</string>
+    <string name="snake_score">Score</string>
+    <string name="snake_best">Best</string>
 </resources>

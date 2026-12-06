@@ -14,7 +14,7 @@ import io.github.samaral79.perseid.shared.dp
 class MenuDialog(
     context: Context,
     private val title: String,
-    private val actions: List<Pair<Int, () -> Unit>>,
+    private val actions: List<Pair<String, () -> Unit>>,
 ) : Dialog(context, R.style.Theme_Perseid_Menu) {
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -33,7 +33,7 @@ class MenuDialog(
 
         for ((label, action) in actions) {
             panel.addView(TextView(context).apply {
-                setText(label)
+                text = label
                 textSize = 16f
                 gravity = Gravity.CENTER
                 setTextColor(Color.WHITE)
