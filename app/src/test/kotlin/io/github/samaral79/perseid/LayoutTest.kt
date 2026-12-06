@@ -43,6 +43,14 @@ class LayoutTest {
         assertEquals(dock, Dock.move(dock, "missing", 1))
     }
 
+    @Test fun `options wrap around in both directions`() {
+        val options = listOf("a", "b", "c")
+        assertEquals("b", options.cycle("a", 1))
+        assertEquals("a", options.cycle("c", 1))
+        assertEquals("c", options.cycle("a", -1))
+        assertEquals("a", options.cycle("removed option", 1))
+    }
+
     @Test fun `blur keeps flat colour and spreads a bright pixel`() {
         val flat = IntArray(25) { 0xFF336699.toInt() }
         assertArrayEquals(flat, Blur.box(flat, 5, 5, radius = 1, passes = 2))

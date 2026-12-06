@@ -10,7 +10,6 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.drawable.Drawable
-import android.provider.Settings
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -35,6 +34,10 @@ object Apps {
     /** Amazon's diagnostics stub: a blank card that is of no use on a home screen. */
     private const val DIAGNOSTICS = "com.amazon.firetv.troubleshooting"
 
+    /** What [load] last returned, so the settings panel does not have to load it again. */
+    @Volatile var cached: List<AppEntry>? = null
+        private set
+
     /** Every app worth showing, sorted by name, with Settings last. Slow: call off the main thread. */
     fun load(context: Context): List<AppEntry> {
         val pm = context.packageManager
@@ -47,13 +50,14 @@ object Apps {
             .filter { it.activityInfo.packageName !in setOf(context.packageName, DIAGNOSTICS) }
             .map { entry(pm, it) }
             .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.label })
-        return apps + AppEntry(
+        val settings = AppEntry(
             id = SETTINGS_ID,
             label = context.getString(R.string.settings),
             image = iconCard(context.getDrawable(R.drawable.ic_settings)!!, Color.rgb(70, 74, 92)),
-            intent = Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            intent = Intent(context, SettingsActivity::class.java),
             userInstalled = false,
         )
+        return (apps + settings).also { cached = it }
     }
 
     private fun query(pm: PackageManager, category: String): List<ResolveInfo> =

@@ -7,6 +7,8 @@ night sky. No ads, no recommendations, no account, and no internet permission.
 
 ![The app grid](docs/apps.jpg)
 
+![The settings panel](docs/settings.jpg)
+
 ## Using it
 
 | Button | What it does |
@@ -14,9 +16,22 @@ night sky. No ads, no recommendations, no account, and no internet permission.
 | ◀ ▶ | Move along the dock |
 | ▼ | Open the grid with all apps and Settings |
 | ▲ on the top row, or Back | Return to the dock |
-| Hold OK, or ☰ | Move an app, or add it to or remove it from the dock |
+| Hold OK, or ☰ | Move an app, add it to or remove it from the dock, or hide it from the grid |
 
 The dock holds up to six apps.
+
+## Settings
+
+The Settings card, last in the grid, opens a panel where you can change:
+
+- the wallpaper, and how dark it is
+- the dock background: glass or none
+- app names: when selected, always or never
+- the clock: time, date and time, or off
+- which apps appear in the grid
+
+Changes apply right away. Everything else, such as Wi-Fi, sound and accounts, is in
+the device's own settings, which the last item in the panel opens.
 
 ## Installing
 
@@ -42,7 +57,7 @@ appears, including after a restart. The service is told only when a window of
 Amazon's launcher opens. It cannot read the screen or your key presses. Amazon's
 launcher stays installed and keeps running in the background.
 
-Open Fire TV settings from the Settings card in Perseid. Opened any other way, they
+Open Fire TV settings from the Settings panel in Perseid. Opened any other way, they
 sometimes lose the race and Perseid appears instead; just try again.
 
 First check whether another accessibility service is already on:
@@ -68,17 +83,14 @@ adb shell settings delete secure enabled_accessibility_services
 
 ## Your own wallpaper
 
-Copy a JPEG to `Pictures/perseid.jpg` and let Perseid read it:
+Copy a JPEG, PNG or WebP image to the `Pictures` folder on the TV:
 
 ```bash
-adb push my-wallpaper.jpg /sdcard/Pictures/perseid.jpg
-adb shell pm grant io.github.samaral79.perseid android.permission.READ_EXTERNAL_STORAGE
+adb push my-wallpaper.jpg /sdcard/Pictures/
 ```
 
-On Android 13 or newer, grant `android.permission.READ_MEDIA_IMAGES` instead.
-
-Open another app and come back to Perseid to see it. Delete the file to return to
-the bundled wallpaper.
+Then choose it under Settings > Wallpaper. The first time, Perseid asks for access to
+your pictures. It uses this only to list and show wallpapers.
 
 ## Building
 

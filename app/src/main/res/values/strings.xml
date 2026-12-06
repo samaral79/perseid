@@ -11,4 +11,27 @@
     <string name="cannot_open">Could not open %1$s</string>
     <string name="home_button">Perseid Home button</string>
     <string name="home_button_description">Opens Perseid when the Fire TV home screen appears. It cannot read the screen or your key presses.</string>
+    <string name="hide">Hide</string>
+    <string name="wallpaper">Wallpaper</string>
+    <string name="bundled_wallpaper">Night sky</string>
+    <string name="allow_pictures">Choose from your pictures…</string>
+    <string name="no_pictures">No images in the Pictures folder</string>
+    <string name="dim">Darken wallpaper</string>
+    <string name="dock_background">Dock background</string>
+    <string name="glass">Glass</string>
+    <string name="none">None</string>
+    <string name="app_names">App names</string>
+    <string name="names_focused">When selected</string>
+    <string name="names_always">Always</string>
+    <string name="names_never">Never</string>
+    <string name="clock">Clock</string>
+    <string name="clock_time">Time</string>
+    <string name="clock_date">Date and time</string>
+    <string name="apps_in_grid">Apps in the grid</string>
+    <string name="shown">Shown</string>
+    <string name="hidden">Hidden</string>
+    <string name="hidden_count">%1$d hidden</string>
+    <string name="off">Off</string>
+    <string name="fire_tv_settings">Fire TV settings</string>
+    <string name="device_settings">Device settings</string>
 </resources>

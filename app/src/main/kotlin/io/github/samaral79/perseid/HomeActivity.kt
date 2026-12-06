@@ -6,7 +6,9 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.SharedPreferences
 import android.os.Bundle
+import android.text.format.DateFormat
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
@@ -16,13 +18,14 @@ import android.widget.GridLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.TextClock
 import android.widget.TextView
 import android.widget.Toast
 import java.util.concurrent.Executors
 
 class HomeActivity : Activity() {
     private val worker = Executors.newSingleThreadExecutor()
-    private val prefs by lazy { getSharedPreferences("home", Context.MODE_PRIVATE) }
+    private val prefs by lazy { Prefs(this) }
 
     private lateinit var blur: ImageView
     private lateinit var dock: GlassLayout
@@ -35,6 +38,15 @@ class HomeActivity : Activity() {
     private var gridOpen = false
     private var wallpaperLoaded = false // only touched on the worker
     private var moving: TileView? = null
+
+    /** Applies changes while the settings panel is still open on top of us. */
+    private val prefChanges = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        when (key) {
+            Prefs.WALLPAPER -> loadWallpaper()
+            Prefs.HIDDEN, Prefs.NAMES -> render()
+            Prefs.DIM, Prefs.DOCK_GLASS, Prefs.CLOCK -> applyLook()
+        }
+    }
 
     private val packageChanges = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -56,6 +68,8 @@ class HomeActivity : Activity() {
         grid.columnCount = COLUMNS
         dock.visibility = View.INVISIBLE
         showHint()
+        applyLook()
+        prefs.store.registerOnSharedPreferenceChangeListener(prefChanges)
 
         registerReceiver(packageChanges, IntentFilter().apply {
             addAction(Intent.ACTION_PACKAGE_ADDED)
@@ -73,6 +87,7 @@ class HomeActivity : Activity() {
 
     override fun onDestroy() {
         unregisterReceiver(packageChanges)
+        prefs.store.unregisterOnSharedPreferenceChangeListener(prefChanges)
         worker.shutdownNow()
         super.onDestroy()
     }
@@ -106,7 +121,7 @@ class HomeActivity : Activity() {
             runOnUiThread {
                 if (isDestroyed) return@runOnUiThread
                 apps = loaded
-                dockIds = savedDock() ?: Dock.initial(
+                dockIds = prefs.dock ?: Dock.initial(
                     loaded.map { it.id },
                     loaded.filter { it.userInstalled }.map { it.id }.toSet(),
                 )
@@ -115,15 +130,23 @@ class HomeActivity : Activity() {
         }
     }
 
-    private fun savedDock(): List<String>? =
-        prefs.getString(KEY_DOCK, null)?.split('\n')?.filter { it.isNotEmpty() }
-
     private fun saveDock(ids: List<String>) {
         dockIds = ids
-        prefs.edit().putString(KEY_DOCK, ids.joinToString("\n")).apply()
+        prefs.dock = ids
     }
 
     // Showing
+
+    private fun applyLook() {
+        findViewById<View>(R.id.dim).alpha = prefs.dim / 100f
+        dock.glass = prefs.dockGlass
+        val clock = findViewById<TextClock>(R.id.clock)
+        clock.visibility = if (prefs.clock == ClockStyle.HIDDEN) View.GONE else View.VISIBLE
+        val locale = resources.configuration.locales[0]
+        val date = if (prefs.clock == ClockStyle.DATE_AND_TIME) "EEEdMMM" else ""
+        clock.format24Hour = DateFormat.getBestDateTimePattern(locale, date + "Hm")
+        clock.format12Hour = DateFormat.getBestDateTimePattern(locale, date + "hm")
+    }
 
     private fun render(focusId: String? = focusedTile()?.app?.id) {
         moving = null
@@ -137,7 +160,8 @@ class HomeActivity : Activity() {
             })
         }
         grid.removeAllViews()
-        apps.forEach { app ->
+        val hidden = prefs.hidden
+        apps.filter { it.id !in hidden }.forEach { app ->
             grid.addView(tile(app), GridLayout.LayoutParams().apply {
                 setMargins(grid.dp(GAP / 2), 0, grid.dp(GAP / 2), grid.dp(GAP / 2))
             })
@@ -149,7 +173,7 @@ class HomeActivity : Activity() {
         dock.post { if (gridOpen) openGrid(focusId) else closeGrid(focusId) }
     }
 
-    private fun tile(app: AppEntry) = TileView(this, app).apply {
+    private fun tile(app: AppEntry) = TileView(this, app, prefs.names).apply {
         setOnClickListener { launch(app) }
         setOnLongClickListener { showMenu(this); true }
     }
@@ -273,7 +297,8 @@ class HomeActivity : Activity() {
     // Actions
 
     private fun launch(app: AppEntry) {
-        if (app.id == Apps.SETTINGS_ID) HomeButtonService.expectSettings()
+        // Show the sharp wallpaper behind the settings panel, so changes to it are visible.
+        if (app.id == Apps.SETTINGS_ID) closeGrid()
         try {
             startActivity(app.intent)
         } catch (e: ActivityNotFoundException) {
@@ -290,6 +315,7 @@ class HomeActivity : Activity() {
             if (tile.parent === dock) add(R.string.move to { startMoving(tile) })
             if (inDock) add(R.string.remove_from_dock to { saveDock(dockIds - id); render() })
             else add(R.string.add_to_dock to { addToDock(id) })
+            if (tile.parent === grid && id != Apps.SETTINGS_ID) add(R.string.hide to { prefs.hidden += id })
         }
         MenuDialog(this, tile.app.label, actions).show()
     }
@@ -337,7 +363,6 @@ class HomeActivity : Activity() {
     private fun ViewGroup.tiles(): List<TileView> = List(childCount) { getChildAt(it) as TileView }
 
     private companion object {
-        const val KEY_DOCK = "dock"
         const val COLUMNS = 6
         const val GAP = 16
         const val GRID_DOCK_TOP = 60

@@ -42,6 +42,12 @@ class GlassLayout(context: Context, attrs: AttributeSet?) : LinearLayout(context
             invalidate()
         }
 
+    var glass = true
+        set(value) {
+            field = value
+            invalidate()
+        }
+
     init {
         setWillNotDraw(false)
     }
@@ -53,6 +59,7 @@ class GlassLayout(context: Context, attrs: AttributeSet?) : LinearLayout(context
     }
 
     override fun onDraw(canvas: Canvas) {
+        if (!glass) return
         val parent = parent as View
         canvas.save()
         canvas.clipPath(shape)
@@ -67,9 +74,9 @@ class GlassLayout(context: Context, attrs: AttributeSet?) : LinearLayout(context
     }
 }
 
-/** One app card. Grows and shows its name while focused. */
+/** One app card. Grows while focused. */
 @SuppressLint("ViewConstructor")
-class TileView(context: Context, val app: AppEntry) : LinearLayout(context) {
+class TileView(context: Context, val app: AppEntry, private val names: NameStyle) : LinearLayout(context) {
     private val card = ImageView(context)
     private val label = TextView(context)
 
@@ -108,7 +115,7 @@ class TileView(context: Context, val app: AppEntry) : LinearLayout(context) {
         label.gravity = Gravity.CENTER
         label.isSingleLine = true
         label.ellipsize = TextUtils.TruncateAt.END
-        label.alpha = 0f
+        label.alpha = labelAlpha(focused = false)
         addView(label, LayoutParams(dp(WIDTH), dp(20)).apply { topMargin = dp(8) })
     }
 
@@ -117,8 +124,14 @@ class TileView(context: Context, val app: AppEntry) : LinearLayout(context) {
         val scale = if (gained) 1.16f else 1f
         card.animate().scaleX(scale).scaleY(scale).translationZ(if (gained) dp(14f) else 0f)
             .setDuration(DURATION).setInterpolator(DecelerateInterpolator()).start()
-        label.animate().alpha(if (gained) 1f else 0f).setDuration(DURATION).start()
+        label.animate().alpha(labelAlpha(gained)).setDuration(DURATION).start()
         card.foreground = if (gained) highlight() else null
+    }
+
+    private fun labelAlpha(focused: Boolean) = when (names) {
+        NameStyle.FOCUSED -> if (focused) 1f else 0f
+        NameStyle.ALWAYS -> if (focused) 1f else 0.7f
+        NameStyle.NEVER -> 0f
     }
 
     /** A soft light from above, like a glossy card tilted towards the viewer. */

@@ -15,6 +15,7 @@ import kotlin.math.max
 class Wallpaper(val sharp: Bitmap, val blurred: Bitmap) {
 
     companion object {
+        private val EXTENSIONS = setOf("jpg", "jpeg", "png", "webp")
         private const val BLUR_WIDTH = 96
         private const val BLUR_HEIGHT = 54
 
@@ -33,12 +34,22 @@ class Wallpaper(val sharp: Bitmap, val blurred: Bitmap) {
             return decode(ImageDecoder.createSource(context.resources, R.drawable.wallpaper), width, height)
         }
 
-        /** Picks up a new, changed or removed Pictures/perseid.jpg. Returns whether anything changed. */
+        private val pictures: File
+            get() = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)
+
+        /** Names of the pictures the user can choose from. */
+        fun available(): List<String> = pictures.listFiles().orEmpty()
+            .filter { it.isFile && it.canRead() && it.extension.lowercase() in EXTENSIONS }
+            .map { it.name }
+            .sortedWith(String.CASE_INSENSITIVE_ORDER)
+
+        /** Picks up a newly chosen, changed or removed picture. Returns whether anything changed. */
         fun refresh(context: Context): Boolean {
-            val pictures = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)
+            val name = Prefs(context).wallpaper
+            if (name == Prefs.BUNDLED) return saved(context).delete()
             val mounted = Environment.getExternalStorageState() == Environment.MEDIA_MOUNTED
             return try {
-                sync(File(pictures, "perseid.jpg"), saved(context), mounted)
+                sync(File(pictures, name), saved(context), mounted)
             } catch (e: IOException) {
                 Log.w("Perseid", "Could not copy the custom wallpaper", e)
                 false
