@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="all_apps">Todas as apps</string>
+    <string name="settings">Definições</string>
+    <string name="move">Mover</string>
+    <string name="add_to_dock">Adicionar à dock</string>
+    <string name="remove_from_dock">Tirar da dock</string>
+    <string name="dock_full">A dock está cheia. Tira uma app primeiro.</string>
+    <string name="move_hint">◀  ▶  para mover, OK para terminar</string>
+    <string name="cannot_open">Não foi possível abrir %1$s</string>
+</resources>

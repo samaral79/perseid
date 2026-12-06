@@ -1,0 +1,10 @@
+.gradle/
+.kotlin/
+.idea/
+build/
+local.properties
+keystore.properties
+*.jks
+*.apk
+# Personal files from setting up a device, never part of the app
+/firestick/

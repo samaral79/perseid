@@ -1,0 +1,119 @@
+package io.github.samaral79.perseid
+
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
+import android.content.pm.ResolveInfo
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.drawable.Drawable
+import android.provider.Settings
+import kotlin.math.max
+import kotlin.math.roundToInt
+
+class AppEntry(
+    val id: String,
+    val label: String,
+    val image: Bitmap,
+    val intent: Intent,
+    val userInstalled: Boolean,
+)
+
+object Apps {
+    const val SETTINGS_ID = "settings"
+
+    private const val CARD_WIDTH = 320
+    private const val CARD_HEIGHT = 180
+    private const val ICON_SIZE = 108
+
+    /** System apps without a TV entry that are still worth showing. */
+    private val usefulSystemApps = setOf("com.amazon.venezia", "com.amazon.cloud9")
+
+    /** Amazon's diagnostics stub: a blank card that is of no use on a home screen. */
+    private const val DIAGNOSTICS = "com.amazon.firetv.troubleshooting"
+
+    /** Every app worth showing, sorted by name, with Settings last. Slow: call off the main thread. */
+    fun load(context: Context): List<AppEntry> {
+        val pm = context.packageManager
+        val tv = query(pm, Intent.CATEGORY_LEANBACK_LAUNCHER)
+        val regular = query(pm, Intent.CATEGORY_LAUNCHER).filter {
+            isUserInstalled(it) || it.activityInfo.packageName in usefulSystemApps
+        }
+        val apps = (tv + regular)
+            .distinctBy { it.activityInfo.packageName }
+            .filter { it.activityInfo.packageName !in setOf(context.packageName, DIAGNOSTICS) }
+            .map { entry(pm, it) }
+            .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.label })
+        return apps + AppEntry(
+            id = SETTINGS_ID,
+            label = context.getString(R.string.settings),
+            image = iconCard(context.getDrawable(R.drawable.ic_settings)!!, Color.rgb(70, 74, 92)),
+            intent = Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            userInstalled = false,
+        )
+    }
+
+    private fun query(pm: PackageManager, category: String): List<ResolveInfo> =
+        pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(category), 0)
+
+    private fun isUserInstalled(info: ResolveInfo) =
+        info.activityInfo.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM == 0
+
+    private fun entry(pm: PackageManager, info: ResolveInfo): AppEntry {
+        val activity = info.activityInfo
+        val banner = activity.loadBanner(pm)
+        return AppEntry(
+            id = activity.packageName,
+            label = activity.applicationInfo.loadLabel(pm).toString(),
+            image = if (banner != null) bannerCard(banner) else iconCard(activity.loadIcon(pm), null),
+            intent = Intent(Intent.ACTION_MAIN)
+                .setComponent(ComponentName(activity.packageName, activity.name))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED),
+            userInstalled = isUserInstalled(info),
+        )
+    }
+
+    private fun bannerCard(banner: Drawable): Bitmap = card { canvas ->
+        val w = banner.intrinsicWidth.takeIf { it > 0 } ?: CARD_WIDTH
+        val h = banner.intrinsicHeight.takeIf { it > 0 } ?: CARD_HEIGHT
+        val scale = max(CARD_WIDTH / w.toFloat(), CARD_HEIGHT / h.toFloat())
+        drawCentered(canvas, banner, (w * scale).roundToInt(), (h * scale).roundToInt())
+    }
+
+    private fun iconCard(icon: Drawable, background: Int?): Bitmap = card { canvas ->
+        canvas.drawColor(background ?: darkAverage(icon))
+        drawCentered(canvas, icon, ICON_SIZE, ICON_SIZE)
+    }
+
+    private fun card(draw: (Canvas) -> Unit): Bitmap =
+        Bitmap.createBitmap(CARD_WIDTH, CARD_HEIGHT, Bitmap.Config.ARGB_8888).also {
+            val canvas = Canvas(it)
+            canvas.drawColor(Color.rgb(24, 26, 38))
+            draw(canvas)
+        }
+
+    private fun drawCentered(canvas: Canvas, drawable: Drawable, width: Int, height: Int) {
+        val left = (CARD_WIDTH - width) / 2
+        val top = (CARD_HEIGHT - height) / 2
+        drawable.setBounds(left, top, left + width, top + height)
+        drawable.draw(canvas)
+    }
+
+    /** The icon's average colour, darkened so the icon stands out against it. */
+    private fun darkAverage(icon: Drawable): Int {
+        val size = 24
+        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        icon.setBounds(0, 0, size, size)
+        icon.draw(Canvas(bitmap))
+        val pixels = IntArray(size * size)
+        bitmap.getPixels(pixels, 0, size, 0, 0, size, size)
+        bitmap.recycle()
+        val solid = pixels.filter { Color.alpha(it) > 128 }
+        if (solid.isEmpty()) return Color.rgb(40, 44, 60)
+        fun channel(pick: (Int) -> Int) = (solid.sumOf(pick) / solid.size * 0.45f).roundToInt()
+        return Color.rgb(channel(Color::red), channel(Color::green), channel(Color::blue))
+    }
+}
