@@ -38,9 +38,50 @@
     <string name="add_to_dock_number">Add to dock %1$d</string>
     <string name="add_apps">Add apps</string>
     <string name="snake">Snake</string>
-    <string name="snake_start">Press an arrow to start</string>
-    <string name="snake_paused">Paused. OK to continue</string>
-    <string name="snake_over">Game over. OK to play again</string>
-    <string name="snake_score">Score</string>
-    <string name="snake_best">Best</string>
+    <string name="games">Games</string>
+    <string name="merge" translatable="false">2048</string>
+    <string name="bricks" translatable="false">Bricks</string>
+    <string name="flyby" translatable="false">Flyby</string>
+    <string name="start_arrow">Press an arrow to start</string>
+    <string name="start_bricks">◀ ▶ to move, OK to launch</string>
+    <string name="start_flyby">Hold OK or ▲ to rise</string>
+    <string name="game_paused">Paused. OK to continue</string>
+    <string name="game_over">Game over. OK to play again</string>
+    <string name="game_new_best">New best!</string>
+    <string name="game_score">Score</string>
+    <string name="game_best">Best</string>
+    <string name="wallpaper_and_sky">Wallpaper and sky</string>
+    <string name="sky">Sky</string>
+    <string name="sky_meteors">Shooting stars</string>
+    <string name="sky_snow">Snow</string>
+    <string name="sky_rain">Rain</string>
+    <string name="sky_fireflies">Fireflies</string>
+    <string name="cards">Cards</string>
+    <string name="card_size">Size</string>
+    <string name="small">Small</string>
+    <string name="medium">Medium</string>
+    <string name="large">Large</string>
+    <string name="card_shape">Corners</string>
+    <string name="shape_rounded">Rounded</string>
+    <string name="shape_round">Very round</string>
+    <string name="shape_square">Square</string>
+    <string name="accent">Glow</string>
+    <string name="accent_card">From the app</string>
+    <string name="accent_white">White</string>
+    <string name="accent_blue">Blue</string>
+    <string name="accent_purple">Purple</string>
+    <string name="accent_pink">Pink</string>
+    <string name="accent_orange">Orange</string>
+    <string name="accent_green">Green</string>
+    <string name="dock_count">Number of docks</string>
+    <string name="clock_shows">Shows</string>
+    <string name="clock_place">Position</string>
+    <string name="clock_size">Size</string>
+    <string name="place_right">Right</string>
+    <string name="place_center">Centre</string>
+    <string name="place_left">Left</string>
+    <string name="motion">Animations</string>
+    <string name="motion_full">Full</string>
+    <string name="motion_calm">Calm</string>
+    <string name="reset_look">Reset the look</string>
 </resources>

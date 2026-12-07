@@ -19,12 +19,31 @@ class AppEntry(
     val image: Bitmap,
     val intent: Intent,
     val userInstalled: Boolean,
-)
+) {
+    /** The most colourful tone of [image], for its glow. */
+    val color: Int = vividColor(image)
+}
+
+/** Averages the saturated pixels; plain cards get a soft white. */
+private fun vividColor(image: Bitmap): Int {
+    val small = Bitmap.createScaledBitmap(image, 32, 18, true)
+    val pixels = IntArray(32 * 18)
+    small.getPixels(pixels, 0, 32, 0, 0, 32, 18)
+    val hsv = FloatArray(3)
+    val vivid = pixels.filter {
+        Color.colorToHSV(it, hsv)
+        hsv[1] > 0.45f && hsv[2] > 0.3f
+    }
+    if (vivid.size < pixels.size / 40) return Color.rgb(226, 234, 255)
+    fun mean(pick: (Int) -> Int) = vivid.sumOf(pick) / vivid.size
+    Color.colorToHSV(Color.rgb(mean(Color::red), mean(Color::green), mean(Color::blue)), hsv)
+    hsv[2] = max(hsv[2], 0.9f) // a glow has to be bright
+    return Color.HSVToColor(hsv)
+}
 
 object Apps {
     const val SETTINGS_ID = "settings"
     const val ADD_ID = "add"
-    private const val SNAKE_ID = "snake"
 
     private const val CARD_WIDTH = 320
     private const val CARD_HEIGHT = 180
@@ -51,24 +70,24 @@ object Apps {
             .distinctBy { it.activityInfo.packageName }
             .filter { it.activityInfo.packageName !in setOf(context.packageName, DIAGNOSTICS) }
             .map { entry(pm, it) }
-            .plus(own(context, SNAKE_ID, R.string.snake, R.drawable.ic_snake, Color.rgb(34, 28, 84), SnakeActivity::class.java))
+            .plus(Game.entries.map { own(context, it.id, it.title, it.icon, it.color, GameActivity.intent(context, it)) })
             .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.label })
         val settings = own(
-            context, SETTINGS_ID, R.string.settings, R.drawable.ic_settings, Color.rgb(70, 74, 92), SettingsActivity::class.java,
+            context, SETTINGS_ID, R.string.settings, R.drawable.ic_settings, Color.rgb(70, 74, 92), Intent(context, SettingsActivity::class.java),
         )
         return (apps + settings).also { cached = it }
     }
 
     /** Stands in an empty dock; opens the grid to choose from. */
     fun addCard(context: Context): AppEntry =
-        own(context, ADD_ID, R.string.add_apps, R.drawable.ic_add, Color.rgb(44, 47, 66), HomeActivity::class.java)
+        own(context, ADD_ID, R.string.add_apps, R.drawable.ic_add, Color.rgb(44, 47, 66), Intent(context, HomeActivity::class.java))
 
     /** A card for one of Perseid's own screens. */
-    private fun own(context: Context, id: String, label: Int, icon: Int, color: Int, screen: Class<*>) = AppEntry(
+    private fun own(context: Context, id: String, label: Int, icon: Int, color: Int, intent: Intent) = AppEntry(
         id = id,
         label = context.getString(label),
         image = iconCard(context.getDrawable(icon)!!, color),
-        intent = Intent(context, screen),
+        intent = intent,
         userInstalled = false,
     )
 

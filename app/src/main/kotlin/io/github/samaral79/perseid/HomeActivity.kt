@@ -1,18 +1,23 @@
 package io.github.samaral79.perseid
 
 import android.app.Activity
+import android.app.ActivityOptions
 import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.SharedPreferences
+import android.graphics.Rect
+import android.graphics.Typeface
 import android.os.Bundle
 import android.text.format.DateFormat
+import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.DecelerateInterpolator
+import android.view.animation.OvershootInterpolator
 import android.widget.FrameLayout
 import android.widget.GridLayout
 import android.widget.ImageView
@@ -23,13 +28,19 @@ import android.widget.TextView
 import android.widget.Toast
 import io.github.samaral79.perseid.shared.Direction
 import io.github.samaral79.perseid.shared.GlassLayout
+import io.github.samaral79.perseid.shared.SkyEffect
+import io.github.samaral79.perseid.shared.SkyView
 import io.github.samaral79.perseid.shared.dp
 import java.util.concurrent.Executors
+import kotlin.math.sin
 
 class HomeActivity : Activity() {
     private val worker = Executors.newSingleThreadExecutor()
     private val prefs by lazy { Prefs(this) }
 
+    private lateinit var wallpaper: ImageView
+    private lateinit var sky: SkyView
+    private lateinit var clock: TextClock
     private lateinit var blur: ImageView
     private lateinit var dock: GlassLayout
     private lateinit var gridScroll: ScrollView
@@ -42,13 +53,21 @@ class HomeActivity : Activity() {
     private var gridOpen = false
     private var wallpaperLoaded = false // only touched on the worker
     private var moving: TileView? = null
+    private var launched: TileView? = null
+    private var entered = false
+    private var style = lazy { TileStyle(prefs) }
 
     /** Applies changes while the settings panel is still open on top of us. */
     private val prefChanges = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         when (key) {
             Prefs.WALLPAPER -> loadWallpaper()
-            Prefs.HIDDEN, Prefs.NAMES, Prefs.DOCK_COUNT -> render()
-            Prefs.DIM, Prefs.DOCK_GLASS, Prefs.CLOCK -> applyLook()
+            Prefs.HIDDEN, Prefs.DOCK_COUNT -> render()
+            Prefs.NAMES, Prefs.CARD_SIZE, Prefs.CARD_SHAPE, Prefs.ACCENT, Prefs.MOTION -> {
+                style = lazy { TileStyle(prefs) }
+                applyLook()
+                render()
+            }
+            Prefs.DIM, Prefs.DOCK_GLASS, Prefs.SKY, Prefs.CLOCK, Prefs.CLOCK_PLACE, Prefs.LARGE_CLOCK -> applyLook()
         }
     }
 
@@ -64,16 +83,29 @@ class HomeActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_home)
+        wallpaper = findViewById(R.id.wallpaper)
+        sky = findViewById(R.id.sky)
+        clock = findViewById(R.id.clock)
         blur = findViewById(R.id.wallpaper_blur)
         dock = findViewById(R.id.dock)
         gridScroll = findViewById(R.id.grid_scroll)
         grid = findViewById(R.id.grid)
         hint = findViewById(R.id.hint)
         grid.columnCount = COLUMNS
+        // Cards may glow past the sides of the grid, but not over the dock above it.
+        gridScroll.addOnLayoutChangeListener { _, left, top, right, bottom, _, _, _, _ ->
+            gridScroll.clipBounds = Rect(0, 0, right - left, bottom - top)
+        }
         dock.visibility = View.INVISIBLE
         gridOpen = intent.getBooleanExtra(EXTRA_SHOW_APPS, false)
         showHint()
         applyLook()
+        // The wallpaper breathes very slowly, in step with the sky.
+        sky.onFrame = { time ->
+            val scale = DEPTH_SCALE + 0.02f * sin(time * 0.25f)
+            wallpaper.scaleX = scale
+            wallpaper.scaleY = scale
+        }
         prefs.store.registerOnSharedPreferenceChangeListener(prefChanges)
 
         registerReceiver(packageChanges, IntentFilter().apply {
@@ -88,6 +120,9 @@ class HomeActivity : Activity() {
     override fun onStart() {
         super.onStart()
         loadWallpaper()
+        launched?.restore()
+        launched = null
+        if (entered && !gridOpen) enterDock()
     }
 
     override fun onDestroy() {
@@ -105,8 +140,10 @@ class HomeActivity : Activity() {
         if (intent.getBooleanExtra(EXTRA_SHOW_APPS, false)) {
             openGrid()
         } else {
+            val idle = !gridOpen && page == 0 && hasWindowFocus()
             if (page != 0) showPage(0, focusLast = false)
             closeGrid()
+            if (idle) dock.tiles().forEachIndexed { i, tile -> tile.hop(i * 45L) }
         }
     }
 
@@ -119,7 +156,11 @@ class HomeActivity : Activity() {
             wallpaperLoaded = true
             val wallpaper = Wallpaper.load(applicationContext, size.widthPixels, size.heightPixels)
             runOnUiThread {
-                findViewById<ImageView>(R.id.wallpaper).setImageBitmap(wallpaper.sharp)
+                this.wallpaper.setImageBitmap(wallpaper.sharp)
+                if (prefs.motion != Motion.OFF) {
+                    this.wallpaper.alpha = 0f
+                    this.wallpaper.animate().alpha(1f).setDuration(700).start()
+                }
                 blur.setImageBitmap(wallpaper.blurred)
                 dock.backdrop = wallpaper.blurred
             }
@@ -139,6 +180,8 @@ class HomeActivity : Activity() {
                     )
                 )
                 render()
+                if (!entered && !gridOpen) enterDock()
+                entered = true
             }
         }
     }
@@ -159,7 +202,28 @@ class HomeActivity : Activity() {
     private fun applyLook() {
         findViewById<View>(R.id.dim).alpha = prefs.dim / 100f
         dock.glass = prefs.dockGlass
-        val clock = findViewById<TextClock>(R.id.clock)
+        sky.effect = if (prefs.motion == Motion.OFF) SkyEffect.OFF else prefs.sky
+        // Slightly larger than the screen, so it has room to move.
+        val scale = if (full()) DEPTH_SCALE else 1f
+        for (view in listOf(wallpaper, blur)) {
+            view.scaleX = scale
+            view.scaleY = scale
+            if (!full()) {
+                view.translationX = 0f
+                view.translationY = 0f
+            }
+        }
+        val large = prefs.largeClock
+        clock.textSize = if (large) 68f else 20f
+        clock.typeface = Typeface.create(if (large) "sans-serif-thin" else "sans-serif-medium", Typeface.NORMAL)
+        clock.layoutParams = (clock.layoutParams as FrameLayout.LayoutParams).apply {
+            gravity = Gravity.TOP or when (prefs.clockPlace) {
+                ClockPlace.LEFT -> Gravity.START
+                ClockPlace.CENTER -> Gravity.CENTER_HORIZONTAL
+                ClockPlace.RIGHT -> Gravity.END
+            }
+        }
+        clock.alpha = if (large && gridOpen) 0f else 1f
         clock.visibility = if (prefs.clock == ClockStyle.HIDDEN) View.GONE else View.VISIBLE
         val locale = resources.configuration.locales[0]
         val date = if (prefs.clock == ClockStyle.DATE_AND_TIME) "EEEdMMM" else ""
@@ -203,7 +267,10 @@ class HomeActivity : Activity() {
         renderDock()
         dock.translationX = from * dock.dp(90f)
         dock.alpha = 0.2f
-        dock.animate().translationX(0f).alpha(1f).setDuration(DURATION)
+        dock.tiles().forEachIndexed { i, tile ->
+            tile.enter((if (from > 0) i else dock.childCount - 1 - i) * 40L, from * dock.dp(260f))
+        }
+        dock.animate().translationX(0f).alpha(1f).setDuration(time())
             .setInterpolator(DecelerateInterpolator(1.6f))
             .setUpdateListener { dock.invalidate() }
             .start()
@@ -214,20 +281,30 @@ class HomeActivity : Activity() {
         }
     }
 
-    private fun tile(app: AppEntry) = TileView(this, app, prefs.names).apply {
-        setOnClickListener { if (app.id == Apps.ADD_ID) openGrid() else launch(app) }
+    private fun tile(app: AppEntry) = TileView(this, app, style.value).apply {
+        setOnClickListener { if (app.id == Apps.ADD_ID) openGrid() else launch(this) }
         setOnLongClickListener { showMenu(this); true }
     }
 
+    private fun full() = prefs.motion == Motion.FULL
+
+    private fun time() = if (prefs.motion == Motion.OFF) 0L else DURATION
+
+    private fun enterDock() = dock.post { dock.tiles().forEachIndexed { i, tile -> tile.enter(i * 55L) } }
+
     private fun openGrid(focusId: String? = null, column: Int = 0) {
         if (grid.childCount == 0) return
+        if (!gridOpen) {
+            grid.tiles().forEachIndexed { i, tile -> tile.enter((i % COLUMNS + i / COLUMNS * 2) * 32L) }
+        }
         gridOpen = true
+        if (prefs.largeClock) animate(clock, alpha = 0f)
         val top = dock.dp(GRID_DOCK_TOP)
         gridScroll.layoutParams = (gridScroll.layoutParams as FrameLayout.LayoutParams).apply {
             topMargin = top + dock.height
         }
         gridScroll.visibility = View.VISIBLE
-        animate(blur, alpha = 1f)
+        blur.animate().alpha(1f).setDuration(time()).withEndAction { sky.covered = gridOpen }.start()
         animate(gridScroll, alpha = 1f)
         animate(hint, alpha = 0f)
         slideDock((top - dock.top).toFloat())
@@ -236,29 +313,49 @@ class HomeActivity : Activity() {
 
     private fun closeGrid(focusId: String? = null) {
         gridOpen = false
+        sky.covered = false
+        animate(clock, alpha = 1f)
         focus(dock.tiles().find { it.app.id == focusId } ?: dock.tiles().first())
         animate(blur, alpha = 0f)
         animate(hint, alpha = 1f)
-        gridScroll.animate().alpha(0f).setDuration(DURATION)
+        gridScroll.animate().alpha(0f).setDuration(time())
             .withEndAction { if (!gridOpen) gridScroll.visibility = View.INVISIBLE }.start()
         slideDock(0f)
     }
 
     private fun slideDock(offset: Float) {
-        dock.animate().translationY(offset).setDuration(DURATION)
-            .setInterpolator(DecelerateInterpolator(1.6f))
+        dock.animate().translationY(offset).translationX(0f).alpha(1f).setDuration(time())
+            .setInterpolator(if (full()) OvershootInterpolator(0.9f) else DecelerateInterpolator(1.6f))
             .setUpdateListener { dock.invalidate() } // keep the glass aligned with the wallpaper
             .start()
     }
 
     private fun animate(view: View, alpha: Float) {
-        view.animate().alpha(alpha).setDuration(DURATION).withEndAction(null).start()
+        view.animate().alpha(alpha).setDuration(time()).withEndAction(null).start()
     }
 
     private fun focus(tile: TileView) {
+        val from = focusedTile()
+        if (from != null && from !== tile && from.parent === tile.parent) {
+            val parent = tile.parent as ViewGroup
+            tile.pushedFrom = (parent.indexOfChild(tile) - parent.indexOfChild(from)).coerceIn(-1, 1)
+        }
         tile.requestFocus()
+        lookTowards(tile)
         if (tile.parent === grid) {
             gridScroll.post { gridScroll.smoothScrollTo(0, tile.top - (gridScroll.height - tile.height) / 2) }
+        }
+    }
+
+    /** Shifts the wallpaper a little against the selection, which gives the screen depth. */
+    private fun lookTowards(tile: TileView) {
+        if (!full()) return
+        val parent = tile.parent as ViewGroup
+        val column = parent.indexOfChild(tile) % COLUMNS
+        val side = (column + 0.5f) / minOf(COLUMNS, parent.childCount) - 0.5f + (page - (prefs.dockCount - 1) / 2f) * 0.3f
+        for (view in listOf(wallpaper, blur)) {
+            view.animate().translationX(-side * dock.dp(38f)).translationY(if (gridOpen) -dock.dp(14f) else 0f)
+                .setDuration(900).setInterpolator(DecelerateInterpolator(2f)).start()
         }
     }
 
@@ -341,11 +438,19 @@ class HomeActivity : Activity() {
 
     // Actions
 
-    private fun launch(app: AppEntry) {
+    private fun launch(tile: TileView) {
+        val app = tile.app
         // Show the sharp wallpaper behind the settings panel, so changes to it are visible.
         if (app.id == Apps.SETTINGS_ID) closeGrid()
         try {
-            startActivity(app.intent)
+            if (app.id == Apps.SETTINGS_ID || !full()) {
+                startActivity(app.intent)
+            } else {
+                val grow = ActivityOptions.makeScaleUpAnimation(tile, 0, 0, tile.width, tile.height)
+                startActivity(app.intent, grow.toBundle())
+                tile.launch()
+                launched = tile
+            }
         } catch (e: ActivityNotFoundException) {
             toast(getString(R.string.cannot_open, app.label))
         } catch (e: SecurityException) {
@@ -426,6 +531,7 @@ class HomeActivity : Activity() {
         private const val GAP = 16
         private const val GRID_DOCK_TOP = 60
         private const val DURATION = 320L
+        private const val DEPTH_SCALE = 1.08f
         private const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
         private val FINISH_KEYS = setOf(
             KeyEvent.KEYCODE_BACK,

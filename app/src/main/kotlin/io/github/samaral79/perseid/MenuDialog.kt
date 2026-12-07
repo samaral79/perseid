@@ -49,6 +49,10 @@ class MenuDialog(
         }
         setContentView(panel)
         panel.getChildAt(1).requestFocus()
+        if (Prefs(context).motion == Motion.FULL) {
+            panel.popIn()
+            for (i in 1 until panel.childCount) panel.getChildAt(i).slideIn(i * 45L, panel.dp(30f))
+        }
     }
 
     private companion object {

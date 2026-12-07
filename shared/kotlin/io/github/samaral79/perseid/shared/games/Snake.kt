@@ -1,12 +1,7 @@
-package io.github.samaral79.perseid.shared
+package io.github.samaral79.perseid.shared.games
 
+import io.github.samaral79.perseid.shared.Direction
 import kotlin.random.Random
-
-enum class Direction(val dx: Int, val dy: Int) {
-    LEFT(-1, 0), RIGHT(1, 0), UP(0, -1), DOWN(0, 1);
-
-    fun isOpposite(other: Direction) = dx == -other.dx && dy == -other.dy
-}
 
 /** The rules of Snake, without any drawing or timing. */
 class Snake(val columns: Int, val rows: Int, private val random: Random = Random.Default) {

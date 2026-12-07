@@ -18,13 +18,21 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import io.github.samaral79.perseid.shared.SkyEffect
 import io.github.samaral79.perseid.shared.cycle
 import io.github.samaral79.perseid.shared.dp
 import kotlin.concurrent.thread
 
 /** A side panel over the home screen, so changes can be seen as they are made. */
 class SettingsActivity : Activity() {
-    private enum class Page { MAIN, WALLPAPER, APPS }
+    private enum class Page(val title: Int) {
+        MAIN(R.string.app_name),
+        WALLPAPER(R.string.wallpaper_and_sky),
+        CARDS(R.string.cards),
+        DOCKS(R.string.docks),
+        CLOCK(R.string.clock),
+        APPS(R.string.apps_in_grid),
+    }
 
     /** [act] gets -1 for left, 1 for right or OK. Rows that only open something ignore left and right. */
     private class Row(
@@ -67,6 +75,7 @@ class SettingsActivity : Activity() {
         })
         setContentView(root)
         show(Page.MAIN)
+        if (prefs.motion != Motion.OFF) panel.slideIn(0, root.dp(400f))
 
         thread {
             val loaded = Apps.cached ?: Apps.load(applicationContext)
@@ -82,16 +91,13 @@ class SettingsActivity : Activity() {
     private fun show(next: Page, focus: Int = 0) {
         if (page == Page.MAIN) mainFocus = list.indexOfChild(currentFocus).coerceAtLeast(0)
         page = next
-        title.setText(
-            when (next) {
-                Page.MAIN -> R.string.app_name
-                Page.WALLPAPER -> R.string.wallpaper
-                Page.APPS -> R.string.apps_in_grid
-            }
-        )
+        title.setText(next.title)
         val rows = when (next) {
             Page.MAIN -> mainRows()
             Page.WALLPAPER -> wallpaperRows()
+            Page.CARDS -> cardRows()
+            Page.DOCKS -> dockRows()
+            Page.CLOCK -> clockRows()
             Page.APPS -> appRows()
         }
         list.removeAllViews()
@@ -99,57 +105,123 @@ class SettingsActivity : Activity() {
             bottomMargin = list.dp(4)
         }) }
         list.getChildAt(focus.coerceIn(0, list.childCount - 1)).requestFocus()
+        if (prefs.motion == Motion.FULL) {
+            for (i in 0 until list.childCount) list.getChildAt(i).slideIn(minOf(i, 9) * 35L, list.dp(70f))
+        }
     }
 
     private fun mainRows() = listOf(
-        Row(getString(R.string.wallpaper), { wallpaperName(prefs.wallpaper) }) { show(Page.WALLPAPER) },
-        Row(getString(R.string.dim), {
-            if (prefs.dim == 0) getString(R.string.off) else "${prefs.dim}%"
-        }, steps = true) { prefs.dim = Prefs.DIM_LEVELS.cycle(prefs.dim, it) },
-        Row(getString(R.string.docks), { prefs.dockCount.toString() }, steps = true) {
-            prefs.dockCount = Dock.COUNTS.cycle(prefs.dockCount, it)
-        },
-        Row(getString(R.string.dock_background), {
-            getString(if (prefs.dockGlass) R.string.glass else R.string.none)
-        }, steps = true) { prefs.dockGlass = !prefs.dockGlass },
-        Row(getString(R.string.app_names), {
-            getString(
-                when (prefs.names) {
-                    NameStyle.FOCUSED -> R.string.names_focused
-                    NameStyle.ALWAYS -> R.string.names_always
-                    NameStyle.NEVER -> R.string.names_never
-                }
-            )
-        }, steps = true) { prefs.names = NameStyle.entries.cycle(prefs.names, it) },
-        Row(getString(R.string.clock), {
-            getString(
-                when (prefs.clock) {
-                    ClockStyle.TIME -> R.string.clock_time
-                    ClockStyle.DATE_AND_TIME -> R.string.clock_date
-                    ClockStyle.HIDDEN -> R.string.off
-                }
-            )
-        }, steps = true) { prefs.clock = ClockStyle.entries.cycle(prefs.clock, it) },
+        Row(getString(R.string.wallpaper_and_sky), { wallpaperName(prefs.wallpaper) }) { show(Page.WALLPAPER) },
+        Row(getString(R.string.cards), { "›" }) { show(Page.CARDS) },
+        Row(getString(R.string.docks), { prefs.dockCount.toString() }) { show(Page.DOCKS) },
+        Row(getString(R.string.clock), { getString(name(prefs.clock)) }) { show(Page.CLOCK) },
+        choice(R.string.motion, { prefs.motion }, { prefs.motion = it }, ::name),
         Row(getString(R.string.apps_in_grid), {
-            prefs.hidden.size.let { if (it == 0) "" else getString(R.string.hidden_count, it) }
+            prefs.hidden.size.let { if (it == 0) "›" else getString(R.string.hidden_count, it) }
         }) { if (apps.isNotEmpty()) show(Page.APPS) },
+        Row(getString(R.string.reset_look)) { prefs.resetLook() },
         Row(getString(if (isFireTv) R.string.fire_tv_settings else R.string.device_settings), { "↗" }) {
             openDeviceSettings()
         },
     )
 
-    private fun wallpaperRows(): List<Row> {
-        val bundled = wallpaperRow(Prefs.BUNDLED)
+    private fun cardRows() = listOf(
+        choice(R.string.card_size, { prefs.cardSize }, { prefs.cardSize = it }, ::name),
+        choice(R.string.card_shape, { prefs.cardShape }, { prefs.cardShape = it }, ::name),
+        choice(R.string.accent, { prefs.accent }, { prefs.accent = it }, ::name),
+        choice(R.string.app_names, { prefs.names }, { prefs.names = it }, ::name),
+    )
+
+    private fun dockRows() = listOf(
+        Row(getString(R.string.dock_count), { prefs.dockCount.toString() }, steps = true) {
+            prefs.dockCount = Dock.COUNTS.cycle(prefs.dockCount, it)
+        },
+        Row(getString(R.string.dock_background), {
+            getString(if (prefs.dockGlass) R.string.glass else R.string.none)
+        }, steps = true) { prefs.dockGlass = !prefs.dockGlass },
+    )
+
+    private fun clockRows() = listOf(
+        choice(R.string.clock_shows, { prefs.clock }, { prefs.clock = it }, ::name),
+        choice(R.string.clock_place, { prefs.clockPlace }, { prefs.clockPlace = it }, ::name),
+        Row(getString(R.string.clock_size), {
+            getString(if (prefs.largeClock) R.string.large else R.string.small)
+        }, steps = true) { prefs.largeClock = !prefs.largeClock },
+    )
+
+    /** A row that steps through all values of an enum. */
+    private inline fun <reified T : Enum<T>> choice(
+        label: Int, crossinline get: () -> T, crossinline set: (T) -> Unit, crossinline name: (T) -> Int,
+    ) = Row(getString(label), { getString(name(get())) }, steps = true) { set(enumValues<T>().toList().cycle(get(), it)) }
+
+    private fun name(value: Motion) = when (value) {
+        Motion.FULL -> R.string.motion_full
+        Motion.CALM -> R.string.motion_calm
+        Motion.OFF -> R.string.off
+    }
+
+    private fun name(value: SkyEffect) = when (value) {
+        SkyEffect.METEORS -> R.string.sky_meteors
+        SkyEffect.SNOW -> R.string.sky_snow
+        SkyEffect.RAIN -> R.string.sky_rain
+        SkyEffect.FIREFLIES -> R.string.sky_fireflies
+        SkyEffect.OFF -> R.string.off
+    }
+
+    private fun name(value: CardSize) = when (value) {
+        CardSize.SMALL -> R.string.small
+        CardSize.MEDIUM -> R.string.medium
+        CardSize.LARGE -> R.string.large
+    }
+
+    private fun name(value: CardShape) = when (value) {
+        CardShape.ROUNDED -> R.string.shape_rounded
+        CardShape.ROUND -> R.string.shape_round
+        CardShape.SQUARE -> R.string.shape_square
+    }
+
+    private fun name(value: Accent) = when (value) {
+        Accent.CARD -> R.string.accent_card
+        Accent.WHITE -> R.string.accent_white
+        Accent.BLUE -> R.string.accent_blue
+        Accent.PURPLE -> R.string.accent_purple
+        Accent.PINK -> R.string.accent_pink
+        Accent.ORANGE -> R.string.accent_orange
+        Accent.GREEN -> R.string.accent_green
+    }
+
+    private fun name(value: NameStyle) = when (value) {
+        NameStyle.FOCUSED -> R.string.names_focused
+        NameStyle.ALWAYS -> R.string.names_always
+        NameStyle.NEVER -> R.string.names_never
+    }
+
+    private fun name(value: ClockStyle) = when (value) {
+        ClockStyle.TIME -> R.string.clock_time
+        ClockStyle.DATE_AND_TIME -> R.string.clock_date
+        ClockStyle.HIDDEN -> R.string.off
+    }
+
+    private fun name(value: ClockPlace) = when (value) {
+        ClockPlace.RIGHT -> R.string.place_right
+        ClockPlace.CENTER -> R.string.place_center
+        ClockPlace.LEFT -> R.string.place_left
+    }
+
+    private fun wallpaperRows(): List<Row> = listOf(
+        choice(R.string.sky, { prefs.sky }, { prefs.sky = it }, ::name),
+        Row(getString(R.string.dim), {
+            if (prefs.dim == 0) getString(R.string.off) else "${prefs.dim}%"
+        }, steps = true) { prefs.dim = Prefs.DIM_LEVELS.cycle(prefs.dim, it) },
+        wallpaperRow(Prefs.BUNDLED),
+    ) + pictureRows()
+
+    private fun pictureRows(): List<Row> {
         if (checkSelfPermission(picturesPermission) != PackageManager.PERMISSION_GRANTED) {
-            return listOf(bundled, Row(getString(R.string.allow_pictures)) {
-                requestPermissions(arrayOf(picturesPermission), 0)
-            })
+            return listOf(Row(getString(R.string.allow_pictures)) { requestPermissions(arrayOf(picturesPermission), 0) })
         }
-        val pictures = Wallpaper.available()
-        if (pictures.isEmpty()) {
-            return listOf(bundled, Row(getString(R.string.no_pictures)) { show(Page.WALLPAPER, 1) })
-        }
-        return listOf(bundled) + pictures.map(::wallpaperRow)
+        return Wallpaper.available().map(::wallpaperRow)
+            .ifEmpty { listOf(Row(getString(R.string.no_pictures)) { show(Page.WALLPAPER, PICTURES_FROM) }) }
     }
 
     private fun wallpaperRow(name: String) =
@@ -172,7 +244,7 @@ class SettingsActivity : Activity() {
     }
 
     override fun onRequestPermissionsResult(code: Int, permissions: Array<String>, results: IntArray) {
-        if (page == Page.WALLPAPER) show(Page.WALLPAPER, 1)
+        if (page == Page.WALLPAPER) show(Page.WALLPAPER, PICTURES_FROM)
     }
 
     private fun openDeviceSettings() {
@@ -188,7 +260,13 @@ class SettingsActivity : Activity() {
     private fun view(row: Row) = LinearLayout(this).apply {
         val label = text(row.label, Color.WHITE)
         val value = text(row.value(), SOFT_WHITE)
-        tag = { value.text = row.value() }
+        tag = {
+            val now = row.value()
+            if (now != value.text.toString()) {
+                value.text = now
+                if (prefs.motion == Motion.FULL) value.bump()
+            }
+        }
         gravity = Gravity.CENTER_VERTICAL
         isFocusable = true
         defaultFocusHighlightEnabled = false
@@ -229,6 +307,8 @@ class SettingsActivity : Activity() {
     }
 
     private companion object {
+        /** Where the pictures start on the wallpaper page. */
+        const val PICTURES_FROM = 3
         const val SOFT_WHITE = 0x99FFFFFF.toInt()
         const val SOFT_BLACK = 0x99000000.toInt()
         val isFireTv = Build.MANUFACTURER == "Amazon"

@@ -3,6 +3,8 @@
 A small, quiet home screen for Android TV and Fire TV. Your apps, a clock and a
 night sky. No ads, no recommendations, no account, and no internet permission.
 
+![A tour of Perseid](docs/demo.webp)
+
 ![The dock over a night sky](docs/home.jpg)
 
 ![The app grid](docs/apps.jpg)
@@ -21,17 +23,28 @@ night sky. No ads, no recommendations, no account, and no internet permission.
 A dock holds up to six apps, and you can have up to three docks side by side: go past
 the last app to reach the next one.
 
-There is also a game of Snake in the grid. Steer with the arrows; OK pauses.
+## Games
+
+Four small games are in the grid. Hide them if you do not want them.
+
+- **Snake:** catch stars without biting your tail
+- **2048:** slide and merge tiles
+- **Bricks:** ◀ ▶ move, OK launches the ball
+- **Flyby:** hold OK or ▲ to rise, and dodge the asteroids
+
+Play/Pause pauses any game.
 
 ## Settings
 
 The Settings card, last in the grid, opens a panel where you can change:
 
-- the wallpaper, and how dark it is
-- the number of docks, and their background: glass or none
-- app names: when selected, always or never
-- the clock: time, date and time, or off
-- which apps appear in the grid
+- **Wallpaper and sky:** the picture, how dark it is, and shooting stars, snow, rain or
+  fireflies on top of it
+- **Cards:** size, corners, glow colour, and when to show names
+- **Docks:** how many, and glass or no background
+- **Clock:** time or date and time, where it is, and how large
+- **Animations:** full, calm or off
+- **Apps in the grid:** which ones to show
 
 Changes apply right away. Everything else, such as Wi-Fi, sound and accounts, is in
 the device's own settings, which the last item in the panel opens.
@@ -46,7 +59,7 @@ ADB debugging on the TV, and install it from a computer:
 
 ```bash
 adb connect TV_IP_ADDRESS
-adb install -r Perseid-TV-0.3.0.apk
+adb install -r Perseid-TV-VERSION.apk
 ```
 
 To build it yourself instead, run `./gradlew :app:assembleRelease`. The APK ends up in

@@ -1,7 +1,7 @@
 package io.github.samaral79.perseid
 
 import io.github.samaral79.perseid.shared.Direction
-import io.github.samaral79.perseid.shared.Snake
+import io.github.samaral79.perseid.shared.games.Snake
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

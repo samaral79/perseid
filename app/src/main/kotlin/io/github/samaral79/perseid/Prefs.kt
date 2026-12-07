@@ -2,9 +2,27 @@ package io.github.samaral79.perseid
 
 import android.content.Context
 import android.content.SharedPreferences
+import io.github.samaral79.perseid.shared.SkyEffect
 
 enum class ClockStyle { TIME, DATE_AND_TIME, HIDDEN }
+enum class ClockPlace { RIGHT, CENTER, LEFT }
 enum class NameStyle { FOCUSED, ALWAYS, NEVER }
+enum class CardSize(val width: Int, val height: Int) { SMALL(104, 59), MEDIUM(124, 70), LARGE(136, 77) }
+enum class CardShape(val radius: Float) { ROUNDED(13f), ROUND(26f), SQUARE(3f) }
+
+/** FULL moves all the time, CALM only when you do something, OFF never. */
+enum class Motion { FULL, CALM, OFF }
+
+/** The colour around the selected card; null takes it from the card itself. */
+enum class Accent(val color: Int?) {
+    CARD(null),
+    WHITE(0xFFFFFFFF.toInt()),
+    BLUE(0xFF4C9DFF.toInt()),
+    PURPLE(0xFF9A6BFF.toInt()),
+    PINK(0xFFFF5FA8.toInt()),
+    ORANGE(0xFFFF9D42.toInt()),
+    GREEN(0xFF3FD68C.toInt()),
+}
 
 /** Everything the user can change, kept on the device. */
 class Prefs(context: Context) {
@@ -19,10 +37,6 @@ class Prefs(context: Context) {
     var dockCount: Int
         get() = store.getInt(DOCK_COUNT, 1)
         set(value) = store.edit().putInt(DOCK_COUNT, value).apply()
-
-    var snakeBest: Int
-        get() = store.getInt(SNAKE_BEST, 0)
-        set(value) = store.edit().putInt(SNAKE_BEST, value).apply()
 
     /** Apps left out of the grid. They can still be in the dock. */
     var hidden: Set<String>
@@ -43,24 +57,77 @@ class Prefs(context: Context) {
         get() = store.getBoolean(DOCK_GLASS, true)
         set(value) = store.edit().putBoolean(DOCK_GLASS, value).apply()
 
+    var largeClock: Boolean
+        get() = store.getBoolean(LARGE_CLOCK, false)
+        set(value) = store.edit().putBoolean(LARGE_CLOCK, value).apply()
+
     var clock: ClockStyle
-        get() = ClockStyle.entries.find { it.name == store.getString(CLOCK, null) } ?: ClockStyle.TIME
-        set(value) = store.edit().putString(CLOCK, value.name).apply()
+        get() = read(CLOCK, ClockStyle.TIME)
+        set(value) = write(CLOCK, value)
+
+    var clockPlace: ClockPlace
+        get() = read(CLOCK_PLACE, ClockPlace.RIGHT)
+        set(value) = write(CLOCK_PLACE, value)
 
     var names: NameStyle
-        get() = NameStyle.entries.find { it.name == store.getString(NAMES, null) } ?: NameStyle.FOCUSED
-        set(value) = store.edit().putString(NAMES, value.name).apply()
+        get() = read(NAMES, NameStyle.FOCUSED)
+        set(value) = write(NAMES, value)
+
+    var cardSize: CardSize
+        get() = read(CARD_SIZE, CardSize.MEDIUM)
+        set(value) = write(CARD_SIZE, value)
+
+    var cardShape: CardShape
+        get() = read(CARD_SHAPE, CardShape.ROUNDED)
+        set(value) = write(CARD_SHAPE, value)
+
+    var accent: Accent
+        get() = read(ACCENT, Accent.CARD)
+        set(value) = write(ACCENT, value)
+
+    var motion: Motion
+        get() = read(MOTION, Motion.FULL)
+        set(value) = write(MOTION, value)
+
+    var sky: SkyEffect
+        get() = read(SKY, SkyEffect.METEORS)
+        set(value) = write(SKY, value)
+
+    fun best(game: Game): Int = store.getInt(bestKey(game), 0)
+
+    fun saveBest(game: Game, score: Int) = store.edit().putInt(bestKey(game), score).apply()
+
+    private fun bestKey(game: Game) = "${game.id}_best"
+
+    /** Back to the original look. Docks, hidden apps and best scores stay. */
+    fun resetLook() = store.edit().apply { LOOK.forEach(::remove) }.apply()
+
+    private inline fun <reified T : Enum<T>> read(key: String, default: T): T {
+        val name = store.getString(key, null)
+        return enumValues<T>().find { it.name == name } ?: default
+    }
+
+    private fun write(key: String, value: Enum<*>) = store.edit().putString(key, value.name).apply()
 
     companion object {
         const val DOCK = "dock"
         const val DOCK_COUNT = "dock_count"
-        const val SNAKE_BEST = "snake_best"
         const val HIDDEN = "hidden"
         const val WALLPAPER = "wallpaper"
         const val DIM = "dim"
         const val DOCK_GLASS = "dock_glass"
         const val CLOCK = "clock"
+        const val CLOCK_PLACE = "clock_place"
+        const val LARGE_CLOCK = "large_clock"
         const val NAMES = "names"
+        const val CARD_SIZE = "card_size"
+        const val CARD_SHAPE = "card_shape"
+        const val ACCENT = "accent"
+        const val MOTION = "motion"
+        const val SKY = "sky"
+        private val LOOK = listOf(
+            DIM, DOCK_GLASS, CLOCK, CLOCK_PLACE, LARGE_CLOCK, NAMES, CARD_SIZE, CARD_SHAPE, ACCENT, MOTION, SKY,
+        )
 
         const val BUNDLED = ""
         val DIM_LEVELS = listOf(0, 20, 40, 60)

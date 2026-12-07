@@ -19,6 +19,11 @@
         android:alpha="0"
         android:background="@android:color/black" />
 
+    <io.github.samaral79.perseid.shared.SkyView
+        android:id="@+id/sky"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
     <ImageView
         android:id="@+id/wallpaper_blur"
         android:layout_width="match_parent"
@@ -32,6 +37,7 @@
         android:id="@+id/grid_scroll"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:clipChildren="false"
         android:fadingEdgeLength="28dp"
         android:focusable="false"
         android:requiresFadingEdge="vertical"
@@ -57,7 +63,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="top|end"
         android:layout_marginTop="24dp"
-        android:layout_marginEnd="48dp"
+        android:layout_marginHorizontal="48dp"
         android:fontFamily="sans-serif-medium"
         android:shadowColor="#80000000"
         android:shadowRadius="8"
