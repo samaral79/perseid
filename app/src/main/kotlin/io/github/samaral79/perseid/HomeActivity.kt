@@ -199,7 +199,11 @@ class HomeActivity : Activity() {
                         loaded.map { it.id },
                         loaded.filter { it.userInstalled }.map { it.id }.toSet(),
                     )
-                ).also { prefs.docks = it } // or it would rearrange itself with every new app
+                ).also {
+                    // Saved, or it would rearrange itself with every new app. While there is nothing
+                    // to put in it, the first app installed should still find its way there.
+                    if (it.first().isNotEmpty()) prefs.docks = it
+                }
                 render()
                 if (!entered && !gridOpen && !onIntroTitle()) enterDock()
                 entered = true
