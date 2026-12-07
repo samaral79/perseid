@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 24 outside and 16 of padding leave 8 for the rows inside. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <solid android:color="#FA1A1C2B" />
-    <stroke android:width="1dp" android:color="#33FFFFFF" />
-    <corners android:radius="22dp" />
+    <solid android:color="@color/ink_panel" />
+    <stroke android:width="1dp" android:color="@color/hairline" />
+    <corners android:radius="24dp" />
 </shape>

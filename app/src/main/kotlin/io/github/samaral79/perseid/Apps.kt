@@ -19,12 +19,11 @@ class AppEntry(
     val image: Bitmap,
     val intent: Intent,
     val userInstalled: Boolean,
-) {
-    /** The most colourful tone of [image], for its glow. */
-    val color: Int = vividColor(image)
-}
+    /** For the glow. */
+    val color: Int = vividColor(image),
+)
 
-/** Averages the saturated pixels; plain cards get a soft white. */
+/** The most colourful tone of a card. Averages the saturated pixels; plain cards get a soft white. */
 private fun vividColor(image: Bitmap): Int {
     val small = Bitmap.createScaledBitmap(image, 32, 18, true)
     val pixels = IntArray(32 * 18)
@@ -48,6 +47,7 @@ object Apps {
     private const val CARD_WIDTH = 320
     private const val CARD_HEIGHT = 180
     private const val ICON_SIZE = 108
+    private const val OWN_ICON_SIZE = 100
 
     /** System apps without a TV entry that are still worth showing. */
     private val usefulSystemApps = setOf("com.amazon.venezia", "com.amazon.cloud9")
@@ -70,25 +70,26 @@ object Apps {
             .distinctBy { it.activityInfo.packageName }
             .filter { it.activityInfo.packageName !in setOf(context.packageName, DIAGNOSTICS) }
             .map { entry(pm, it) }
-            .plus(Game.entries.map { own(context, it.id, it.title, it.icon, it.color, GameActivity.intent(context, it)) })
+            .plus(Game.entries.map { own(context, it.id, it.title, it.icon, GameActivity.intent(context, it)) })
             .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.label })
         val settings = own(
-            context, SETTINGS_ID, R.string.settings, R.drawable.ic_settings, Color.rgb(70, 74, 92), Intent(context, SettingsActivity::class.java),
+            context, SETTINGS_ID, R.string.settings, R.drawable.ic_settings, Intent(context, SettingsActivity::class.java),
         )
         return (apps + settings).also { cached = it }
     }
 
     /** Stands in an empty dock; opens the grid to choose from. */
     fun addCard(context: Context): AppEntry =
-        own(context, ADD_ID, R.string.add_apps, R.drawable.ic_add, Color.rgb(44, 47, 66), Intent(context, HomeActivity::class.java))
+        own(context, ADD_ID, R.string.add_apps, R.drawable.ic_add, Intent(context, HomeActivity::class.java))
 
     /** A card for one of Perseid's own screens. */
-    private fun own(context: Context, id: String, label: Int, icon: Int, color: Int, intent: Intent) = AppEntry(
+    private fun own(context: Context, id: String, label: Int, icon: Int, intent: Intent) = AppEntry(
         id = id,
         label = context.getString(label),
-        image = iconCard(context.getDrawable(icon)!!, color),
+        image = iconCard(context.getDrawable(icon)!!, context.getColor(R.color.ink_raised), OWN_ICON_SIZE),
         intent = intent,
         userInstalled = false,
+        color = context.getColor(R.color.star),
     )
 
     private fun query(pm: PackageManager, category: String): List<ResolveInfo> =
@@ -118,9 +119,9 @@ object Apps {
         drawCentered(canvas, banner, (w * scale).roundToInt(), (h * scale).roundToInt())
     }
 
-    private fun iconCard(icon: Drawable, background: Int?): Bitmap = card { canvas ->
+    private fun iconCard(icon: Drawable, background: Int?, size: Int = ICON_SIZE): Bitmap = card { canvas ->
         canvas.drawColor(background ?: darkAverage(icon))
-        drawCentered(canvas, icon, ICON_SIZE, ICON_SIZE)
+        drawCentered(canvas, icon, size, size)
     }
 
     private fun card(draw: (Canvas) -> Unit): Bitmap =

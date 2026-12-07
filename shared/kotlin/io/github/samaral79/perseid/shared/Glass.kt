@@ -15,7 +15,12 @@ fun View.dp(value: Int): Int = dp(value.toFloat()).toInt()
 
 /** A row that looks like dark frosted glass over the wallpaper behind it. */
 class GlassLayout(context: Context, attrs: AttributeSet?) : LinearLayout(context, attrs) {
-    private val radius = dp(26f)
+    var radius = dp(26f)
+        set(value) {
+            field = value
+            shapeGlass()
+            invalidate()
+        }
     private val shape = Path()
     private val bounds = RectF()
     private val screen = RectF()
@@ -44,6 +49,10 @@ class GlassLayout(context: Context, attrs: AttributeSet?) : LinearLayout(context
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         bounds.set(0f, 0f, w.toFloat(), h.toFloat())
+        shapeGlass()
+    }
+
+    private fun shapeGlass() {
         shape.reset()
         shape.addRoundRect(bounds, radius, radius, Path.Direction.CW)
     }

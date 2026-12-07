@@ -7,11 +7,11 @@ import io.github.samaral79.perseid.shared.SkyEffect
 enum class ClockStyle { TIME, DATE_AND_TIME, HIDDEN }
 enum class ClockPlace { RIGHT, CENTER, LEFT }
 enum class NameStyle { FOCUSED, ALWAYS, NEVER }
-enum class CardSize(val width: Int, val height: Int) { SMALL(104, 59), MEDIUM(124, 70), LARGE(136, 77) }
-enum class CardShape(val radius: Float) { ROUNDED(13f), ROUND(26f), SQUARE(3f) }
+enum class CardSize(val width: Int, val height: Int) { SMALL(104, 60), MEDIUM(124, 70), LARGE(136, 76) }
+enum class CardShape(val radius: Float) { ROUNDED(12f), ROUND(24f), SQUARE(4f) }
 
-/** FULL moves all the time, CALM only when you do something, OFF never. */
-enum class Motion { FULL, CALM, OFF }
+/** CALM moves only when you do something, FULL all the time, OFF never. The sky is separate. */
+enum class Motion { CALM, FULL, OFF }
 
 /** The colour around the selected card; null takes it from the card itself. */
 enum class Accent(val color: Int?) {
@@ -86,7 +86,7 @@ class Prefs(context: Context) {
         set(value) = write(ACCENT, value)
 
     var motion: Motion
-        get() = read(MOTION, Motion.FULL)
+        get() = read(MOTION, Motion.CALM)
         set(value) = write(MOTION, value)
 
     var sky: SkyEffect

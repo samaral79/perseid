@@ -16,7 +16,6 @@ import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
-import android.view.animation.DecelerateInterpolator
 import android.view.animation.OvershootInterpolator
 import android.widget.FrameLayout
 import android.widget.GridLayout
@@ -45,7 +44,10 @@ class HomeActivity : Activity() {
     private lateinit var dock: GlassLayout
     private lateinit var gridScroll: ScrollView
     private lateinit var grid: GridLayout
+    private lateinit var footer: View
+    private lateinit var dots: DotsView
     private lateinit var hint: TextView
+    private lateinit var trail: TrailView
 
     private var apps: List<AppEntry> = emptyList()
     private var docks: List<List<String>> = emptyList()
@@ -90,7 +92,10 @@ class HomeActivity : Activity() {
         dock = findViewById(R.id.dock)
         gridScroll = findViewById(R.id.grid_scroll)
         grid = findViewById(R.id.grid)
+        footer = findViewById(R.id.footer)
+        dots = findViewById(R.id.dots)
         hint = findViewById(R.id.hint)
+        trail = findViewById(R.id.trail)
         grid.columnCount = COLUMNS
         // Cards may glow past the sides of the grid, but not over the dock above it.
         gridScroll.addOnLayoutChangeListener { _, left, top, right, bottom, _, _, _, _ ->
@@ -102,9 +107,11 @@ class HomeActivity : Activity() {
         applyLook()
         // The wallpaper breathes very slowly, in step with the sky.
         sky.onFrame = { time ->
-            val scale = DEPTH_SCALE + 0.02f * sin(time * 0.25f)
-            wallpaper.scaleX = scale
-            wallpaper.scaleY = scale
+            if (full()) {
+                val scale = DEPTH_SCALE + 0.02f * sin(time * 0.25f)
+                wallpaper.scaleX = scale
+                wallpaper.scaleY = scale
+            }
         }
         prefs.store.registerOnSharedPreferenceChangeListener(prefChanges)
 
@@ -122,7 +129,7 @@ class HomeActivity : Activity() {
         loadWallpaper()
         launched?.restore()
         launched = null
-        if (entered && !gridOpen) enterDock()
+        if (entered && !gridOpen && full()) enterDock()
     }
 
     override fun onDestroy() {
@@ -202,6 +209,9 @@ class HomeActivity : Activity() {
     private fun applyLook() {
         findViewById<View>(R.id.dim).alpha = prefs.dim / 100f
         dock.glass = prefs.dockGlass
+        // The glass curves around the cards at an even distance.
+        dock.radius = dock.dp(prefs.cardShape.radius + DOCK_PADDING)
+        dock.setPadding(dock.dp(8), dock.dp(DOCK_PADDING).toInt(), dock.dp(8), dock.dp(if (prefs.names == NameStyle.NEVER) DOCK_PADDING else 4f).toInt())
         sky.effect = if (prefs.motion == Motion.OFF) SkyEffect.OFF else prefs.sky
         // Slightly larger than the screen, so it has room to move.
         val scale = if (full()) DEPTH_SCALE else 1f
@@ -271,7 +281,7 @@ class HomeActivity : Activity() {
             tile.enter((if (from > 0) i else dock.childCount - 1 - i) * 40L, from * dock.dp(260f))
         }
         dock.animate().translationX(0f).alpha(1f).setDuration(time())
-            .setInterpolator(DecelerateInterpolator(1.6f))
+            .setInterpolator(Ease)
             .setUpdateListener { dock.invalidate() }
             .start()
         // New views can only take focus once they have a size.
@@ -290,12 +300,15 @@ class HomeActivity : Activity() {
 
     private fun time() = if (prefs.motion == Motion.OFF) 0L else DURATION
 
-    private fun enterDock() = dock.post { dock.tiles().forEachIndexed { i, tile -> tile.enter(i * 55L) } }
+    private fun enterDock() = dock.post { dock.tiles().forEachIndexed { i, tile -> tile.enter(i * if (full()) 55L else 40L) } }
 
     private fun openGrid(focusId: String? = null, column: Int = 0) {
         if (grid.childCount == 0) return
-        if (!gridOpen) {
+        if (!gridOpen && full()) {
             grid.tiles().forEachIndexed { i, tile -> tile.enter((i % COLUMNS + i / COLUMNS * 2) * 32L) }
+        } else if (!gridOpen && prefs.motion == Motion.CALM) {
+            gridScroll.translationY = dock.dp(12f)
+            gridScroll.animate().translationY(0f).setInterpolator(Ease)
         }
         gridOpen = true
         if (prefs.largeClock) animate(clock, alpha = 0f)
@@ -306,7 +319,7 @@ class HomeActivity : Activity() {
         gridScroll.visibility = View.VISIBLE
         blur.animate().alpha(1f).setDuration(time()).withEndAction { sky.covered = gridOpen }.start()
         animate(gridScroll, alpha = 1f)
-        animate(hint, alpha = 0f)
+        animate(footer, alpha = 0f)
         slideDock((top - dock.top).toFloat())
         focus(grid.tiles().find { it.app.id == focusId } ?: grid.tiles()[column.coerceAtMost(grid.childCount - 1)])
     }
@@ -317,7 +330,7 @@ class HomeActivity : Activity() {
         animate(clock, alpha = 1f)
         focus(dock.tiles().find { it.app.id == focusId } ?: dock.tiles().first())
         animate(blur, alpha = 0f)
-        animate(hint, alpha = 1f)
+        animate(footer, alpha = 1f)
         gridScroll.animate().alpha(0f).setDuration(time())
             .withEndAction { if (!gridOpen) gridScroll.visibility = View.INVISIBLE }.start()
         slideDock(0f)
@@ -325,7 +338,7 @@ class HomeActivity : Activity() {
 
     private fun slideDock(offset: Float) {
         dock.animate().translationY(offset).translationX(0f).alpha(1f).setDuration(time())
-            .setInterpolator(if (full()) OvershootInterpolator(0.9f) else DecelerateInterpolator(1.6f))
+            .setInterpolator(if (full()) OvershootInterpolator(0.9f) else Ease)
             .setUpdateListener { dock.invalidate() } // keep the glass aligned with the wallpaper
             .start()
     }
@@ -339,12 +352,20 @@ class HomeActivity : Activity() {
         if (from != null && from !== tile && from.parent === tile.parent) {
             val parent = tile.parent as ViewGroup
             tile.pushedFrom = (parent.indexOfChild(tile) - parent.indexOfChild(from)).coerceIn(-1, 1)
+            if (prefs.motion != Motion.OFF) flyTrail(from, tile)
         }
         tile.requestFocus()
         lookTowards(tile)
         if (tile.parent === grid) {
             gridScroll.post { gridScroll.smoothScrollTo(0, tile.top - (gridScroll.height - tile.height) / 2) }
         }
+    }
+
+    private fun flyTrail(from: View, to: View) {
+        val a = IntArray(2).also(from::getLocationInWindow)
+        val b = IntArray(2).also(to::getLocationInWindow)
+        val lift = dock.dp(10f) // clear of the enlarged card
+        trail.fly(a[0] + from.width / 2f, a[1] - lift, b[0] + to.width / 2f, b[1] - lift)
     }
 
     /** Shifts the wallpaper a little against the selection, which gives the screen depth. */
@@ -355,13 +376,18 @@ class HomeActivity : Activity() {
         val side = (column + 0.5f) / minOf(COLUMNS, parent.childCount) - 0.5f + (page - (prefs.dockCount - 1) / 2f) * 0.3f
         for (view in listOf(wallpaper, blur)) {
             view.animate().translationX(-side * dock.dp(38f)).translationY(if (gridOpen) -dock.dp(14f) else 0f)
-                .setDuration(900).setInterpolator(DecelerateInterpolator(2f)).start()
+                .setDuration(900).setInterpolator(Ease).start()
         }
     }
 
     private fun showHint() {
-        val dots = if (prefs.dockCount == 1) "" else List(prefs.dockCount) { if (it == page) "●" else "○" }.joinToString(" ") + "      "
-        hint.text = dots + if (moving != null) getString(R.string.move_hint) else getString(R.string.all_apps) + "  ▾"
+        dots.show(prefs.dockCount, page)
+        hint.setText(if (moving != null) R.string.move_hint else R.string.all_apps)
+        val arrow = if (moving != null) null else getDrawable(R.drawable.ic_chevron_down)?.apply {
+            setBounds(0, 0, hint.dp(16), hint.dp(16))
+            setTint(getColor(R.color.text_secondary))
+        }
+        hint.setCompoundDrawables(null, null, arrow, null)
     }
 
     // Remote control
@@ -532,6 +558,7 @@ class HomeActivity : Activity() {
         private const val GRID_DOCK_TOP = 60
         private const val DURATION = 320L
         private const val DEPTH_SCALE = 1.08f
+        private const val DOCK_PADDING = 16f
         private const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
         private val FINISH_KEYS = setOf(
             KeyEvent.KEYCODE_BACK,

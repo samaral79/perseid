@@ -27,7 +27,8 @@ class Backdrop(val sharp: Bitmap, val blurred: Bitmap) {
             return Backdrop(sharp, Bitmap.createBitmap(soft, w, h, Bitmap.Config.ARGB_8888))
         }
 
-        private fun cover(source: ImageDecoder.Source, width: Int, height: Int, allocation: Int): Bitmap =
+        /** Scales and crops [source] to fill exactly [width] x [height]. */
+        fun cover(source: ImageDecoder.Source, width: Int, height: Int, allocation: Int): Bitmap =
             ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
                 val scale = max(width / info.size.width.toFloat(), height / info.size.height.toFloat())
                 val w = max(width, ceil(info.size.width * scale).toInt())

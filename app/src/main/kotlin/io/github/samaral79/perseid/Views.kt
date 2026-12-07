@@ -49,8 +49,10 @@ class TileView(context: Context, val app: AppEntry, private val style: TileStyle
     private val card = ImageView(context)
     private val label = TextView(context)
     private val color = style.accent.color ?: app.color
-    private val shine = Shine(dp(style.shape.radius), dp(1f), color)
     private val full = style.motion == Motion.FULL
+    private val shine = Shine(
+        dp(style.shape.radius), dp(1f), if (full) GameView.mix(color, Color.WHITE, 0.45f) else 0x66EEF0F5,
+    )
 
     /** Runs only while focused and visible. */
     private val loops = mutableListOf<ValueAnimator>()
@@ -112,13 +114,14 @@ class TileView(context: Context, val app: AppEntry, private val style: TileStyle
 
         label.text = app.label
         label.textSize = 12f
-        label.setTextColor(Color.WHITE)
+        label.setTextColor(context.getColor(R.color.text_primary))
         label.setShadowLayer(6f, 0f, 1f, 0x99000000.toInt())
         label.gravity = Gravity.CENTER
         label.isSingleLine = true
         label.ellipsize = TextUtils.TruncateAt.END
         label.alpha = labelAlpha(focused = false)
-        addView(label, LayoutParams(width, dp(20)).apply { topMargin = dp(8) })
+        // Without names the dock does not keep an empty line for them.
+        if (style.names != NameStyle.NEVER) addView(label, LayoutParams(width, dp(20)).apply { topMargin = dp(8) })
     }
 
     private fun time(normal: Long) = if (style.motion == Motion.OFF) 0L else normal
@@ -139,10 +142,10 @@ class TileView(context: Context, val app: AppEntry, private val style: TileStyle
 
     /** Moves the card to its resting size for being focused or not. */
     private fun settle(focused: Boolean) {
-        val scale = if (!focused) 1f else if (full) 1.2f else 1.16f
+        val scale = if (!focused) 1f else if (full) 1.2f else 1.12f
         card.animate().scaleX(scale).scaleY(scale).translationZ(if (focused) dp(14f) else 0f).alpha(1f)
             .setDuration(time(if (full && focused) 380 else 180))
-            .setInterpolator(if (full && focused) OvershootInterpolator(2.6f) else DecelerateInterpolator())
+            .setInterpolator(if (full && focused) OvershootInterpolator(2.6f) else Ease)
             .start()
         glow.animate().scaleX(scale).scaleY(scale).alpha(if (focused) 1f else 0f).setDuration(time(220)).start()
         z = if (focused) 1f else 0f // above its neighbours
@@ -152,12 +155,19 @@ class TileView(context: Context, val app: AppEntry, private val style: TileStyle
         val changed = pressed != isPressed
         super.setPressed(pressed)
         if (!changed || !isFocused || style.motion == Motion.OFF) return
-        if (pressed) card.animate().scaleX(1.06f).scaleY(1.06f).setDuration(90).start() else settle(true)
+        val pushed = if (full) 1.06f else 1.09f
+        if (pressed) card.animate().scaleX(pushed).scaleY(pushed).setDuration(90).start() else settle(true)
     }
 
-    /** Flies in from below, or from [fromX] pixels to the side. */
+    /** Flies in from below, or from [fromX] pixels to the side. When calm it only fades and rises a little. */
     fun enter(delay: Long, fromX: Float = 0f) {
-        if (!full) return
+        if (style.motion == Motion.OFF) return
+        if (!full) {
+            alpha = 0f
+            translationY = dp(12f)
+            animate().alpha(1f).translationY(0f).setStartDelay(minOf(delay, 240L)).setDuration(320).setInterpolator(Ease).start()
+            return
+        }
         alpha = 0f
         translationX = fromX
         translationY = if (fromX == 0f) dp(46f) else 0f
@@ -234,7 +244,7 @@ class TileView(context: Context, val app: AppEntry, private val style: TileStyle
         private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = edge * 2
-            color = GameView.mix(tint, Color.WHITE, 0.45f)
+            color = tint
         }
         private val box = RectF()
         private val place = Matrix()
@@ -279,7 +289,7 @@ class TileView(context: Context, val app: AppEntry, private val style: TileStyle
     }
 
     companion object {
-        private const val GLOW = 34
+        private const val GLOW = 48
         private var glowKey = 0
         private var glowBitmap: Bitmap? = null
 
@@ -288,13 +298,15 @@ class TileView(context: Context, val app: AppEntry, private val style: TileStyle
             val key = (width * 31 + height) * 31 + radius.toInt()
             glowBitmap?.let { if (key == glowKey) return it }
             val shape = Bitmap.createBitmap(width + spread * 2, height + spread * 2, Bitmap.Config.ARGB_8888)
-            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.WHITE
-                maskFilter = BlurMaskFilter(spread * 0.55f, BlurMaskFilter.Blur.NORMAL)
+            val canvas = Canvas(shape)
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+            // Real light falls off fast and then lingers: a wide faint layer under a tight bright one.
+            for ((reach, strength) in listOf(0.62f to 130, 0.26f to 235)) {
+                paint.color = Color.argb(strength, 255, 255, 255)
+                paint.maskFilter = BlurMaskFilter(spread * reach, BlurMaskFilter.Blur.NORMAL)
+                val edge = spread * 0.86f
+                canvas.drawRoundRect(edge, edge, shape.width - edge, shape.height - edge, radius, radius, paint)
             }
-            // A little larger than the card, or the card would cover the brightest part.
-            val edge = spread * 0.72f
-            Canvas(shape).drawRoundRect(edge, edge, shape.width - edge, shape.height - edge, radius, radius, paint)
             glowKey = key
             glowBitmap = shape
             return shape

@@ -2,7 +2,6 @@ package io.github.samaral79.perseid
 
 import android.app.Dialog
 import android.content.Context
-import android.graphics.Color
 import android.os.Bundle
 import android.view.Gravity
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
@@ -22,25 +21,27 @@ class MenuDialog(
         val panel = LinearLayout(context)
         panel.orientation = LinearLayout.VERTICAL
         panel.setBackgroundResource(R.drawable.menu_background)
-        panel.setPadding(panel.dp(14), panel.dp(16), panel.dp(14), panel.dp(14))
+        panel.setPadding(panel.dp(16), panel.dp(16), panel.dp(16), panel.dp(16))
 
         panel.addView(TextView(context).apply {
             text = title
             textSize = 13f
             gravity = Gravity.CENTER
-            setTextColor(0xB3FFFFFF.toInt())
-        }, LinearLayout.LayoutParams(panel.dp(WIDTH), WRAP_CONTENT).apply { bottomMargin = panel.dp(10) })
+            setTextColor(context.getColor(R.color.text_secondary))
+        }, LinearLayout.LayoutParams(panel.dp(WIDTH), WRAP_CONTENT).apply { bottomMargin = panel.dp(8) })
 
         for ((label, action) in actions) {
             panel.addView(TextView(context).apply {
                 text = label
-                textSize = 16f
+                textSize = 15f
                 gravity = Gravity.CENTER
-                setTextColor(Color.WHITE)
+                setTextColor(context.getColor(R.color.text_primary))
                 setBackgroundResource(R.drawable.menu_item)
                 isFocusable = true
                 defaultFocusHighlightEnabled = false
-                setOnFocusChangeListener { _, focused -> setTextColor(if (focused) Color.BLACK else Color.WHITE) }
+                setOnFocusChangeListener { _, focused ->
+                    setTextColor(context.getColor(if (focused) R.color.ink_deep else R.color.text_primary))
+                }
                 setOnClickListener {
                     dismiss()
                     action()
@@ -56,6 +57,6 @@ class MenuDialog(
     }
 
     private companion object {
-        const val WIDTH = 230
+        const val WIDTH = 240
     }
 }

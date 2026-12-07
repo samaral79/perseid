@@ -1,6 +1,7 @@
 package io.github.samaral79.perseid
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.os.Environment
 import android.util.Log
@@ -29,6 +30,16 @@ object Wallpaper {
 
     private val pictures: File
         get() = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)
+
+    /** A small version for lists, or null if the picture cannot be read. */
+    fun thumbnail(context: Context, name: String, width: Int, height: Int): Bitmap? = try {
+        val source = if (name == Prefs.BUNDLED) ImageDecoder.createSource(context.resources, R.drawable.wallpaper)
+        else ImageDecoder.createSource(File(pictures, name))
+        Backdrop.cover(source, width, height, ImageDecoder.ALLOCATOR_DEFAULT)
+    } catch (e: IOException) {
+        Log.w("Perseid", "No thumbnail for $name", e)
+        null
+    }
 
     /** Names of the pictures the user can choose from. */
     fun available(): List<String> = pictures.listFiles().orEmpty()

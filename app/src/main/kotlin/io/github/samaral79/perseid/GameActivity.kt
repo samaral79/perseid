@@ -14,11 +14,11 @@ import io.github.samaral79.perseid.shared.games.SnakeGame
 import kotlin.concurrent.thread
 
 /** [id] also names the card and the saved best score, so it must not change. */
-enum class Game(val id: String, val title: Int, val start: Int, val icon: Int, val color: Int) {
-    SNAKE("snake", R.string.snake, R.string.start_arrow, R.drawable.ic_snake, 0xFF221C54.toInt()),
-    MERGE("2048", R.string.merge, R.string.start_arrow, R.drawable.ic_merge, 0xFF23306B.toInt()),
-    BRICKS("bricks", R.string.bricks, R.string.start_bricks, R.drawable.ic_bricks, 0xFF3A1F45.toInt()),
-    FLYBY("flyby", R.string.flyby, R.string.start_flyby, R.drawable.ic_flyby, 0xFF12324A.toInt()),
+enum class Game(val id: String, val title: Int, val start: Int, val icon: Int) {
+    SNAKE("snake", R.string.snake, R.string.start_arrow, R.drawable.ic_snake),
+    MERGE("2048", R.string.merge, R.string.start_arrow, R.drawable.ic_merge),
+    BRICKS("bricks", R.string.bricks, R.string.start_bricks, R.drawable.ic_bricks),
+    FLYBY("flyby", R.string.flyby, R.string.start_flyby, R.drawable.ic_flyby),
 }
 
 class GameActivity : Activity() {

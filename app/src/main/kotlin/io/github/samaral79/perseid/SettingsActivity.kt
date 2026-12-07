@@ -5,7 +5,7 @@ import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Color
+import android.graphics.Outline
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -13,7 +13,9 @@ import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.ViewOutlineProvider
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -26,7 +28,7 @@ import kotlin.concurrent.thread
 /** A side panel over the home screen, so changes can be seen as they are made. */
 class SettingsActivity : Activity() {
     private enum class Page(val title: Int) {
-        MAIN(R.string.app_name),
+        MAIN(R.string.settings),
         WALLPAPER(R.string.wallpaper_and_sky),
         CARDS(R.string.cards),
         DOCKS(R.string.docks),
@@ -39,6 +41,10 @@ class SettingsActivity : Activity() {
         val label: String,
         val value: () -> String = { "" },
         val steps: Boolean = false,
+        /** Shown after the value: where the row leads, or that it is the one in use. */
+        val icon: () -> Int = { 0 },
+        /** A wallpaper to show in small before the label. */
+        val picture: String? = null,
         val act: (Int) -> Unit,
     )
 
@@ -55,12 +61,12 @@ class SettingsActivity : Activity() {
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundResource(R.drawable.menu_background)
-            setPadding(dp(16), dp(20), dp(16), dp(12))
+            setPadding(dp(16), dp(20), dp(16), dp(16))
         }
         title = TextView(this).apply {
             textSize = 20f
-            setTextColor(Color.WHITE)
-            setPadding(dp(14), 0, 0, dp(12))
+            setTextColor(getColor(R.color.text_primary))
+            setPadding(dp(12), 0, 0, dp(12))
         }
         list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val scroll = ScrollView(this).apply {
@@ -111,16 +117,16 @@ class SettingsActivity : Activity() {
     }
 
     private fun mainRows() = listOf(
-        Row(getString(R.string.wallpaper_and_sky), { wallpaperName(prefs.wallpaper) }) { show(Page.WALLPAPER) },
-        Row(getString(R.string.cards), { "›" }) { show(Page.CARDS) },
-        Row(getString(R.string.docks), { prefs.dockCount.toString() }) { show(Page.DOCKS) },
-        Row(getString(R.string.clock), { getString(name(prefs.clock)) }) { show(Page.CLOCK) },
+        Row(getString(R.string.wallpaper_and_sky), { wallpaperName(prefs.wallpaper) }, icon = MORE) { show(Page.WALLPAPER) },
+        Row(getString(R.string.cards), icon = MORE) { show(Page.CARDS) },
+        Row(getString(R.string.docks), { prefs.dockCount.toString() }, icon = MORE) { show(Page.DOCKS) },
+        Row(getString(R.string.clock), { getString(name(prefs.clock)) }, icon = MORE) { show(Page.CLOCK) },
         choice(R.string.motion, { prefs.motion }, { prefs.motion = it }, ::name),
         Row(getString(R.string.apps_in_grid), {
-            prefs.hidden.size.let { if (it == 0) "›" else getString(R.string.hidden_count, it) }
-        }) { if (apps.isNotEmpty()) show(Page.APPS) },
+            prefs.hidden.size.let { if (it == 0) "" else getString(R.string.hidden_count, it) }
+        }, icon = MORE) { if (apps.isNotEmpty()) show(Page.APPS) },
         Row(getString(R.string.reset_look)) { prefs.resetLook() },
-        Row(getString(if (isFireTv) R.string.fire_tv_settings else R.string.device_settings), { "↗" }) {
+        Row(getString(if (isFireTv) R.string.fire_tv_settings else R.string.device_settings), icon = { R.drawable.ic_open }) {
             openDeviceSettings()
         },
     )
@@ -225,7 +231,11 @@ class SettingsActivity : Activity() {
     }
 
     private fun wallpaperRow(name: String) =
-        Row(wallpaperName(name), { if (name == currentWallpaper()) "✓" else "" }) { prefs.wallpaper = name }
+        Row(
+            wallpaperName(name),
+            icon = { if (name == currentWallpaper()) R.drawable.ic_check else 0 },
+            picture = name,
+        ) { prefs.wallpaper = name }
 
     /** The chosen picture may be missing, in which case the bundled one is showing. */
     private fun currentWallpaper() =
@@ -233,7 +243,7 @@ class SettingsActivity : Activity() {
 
     private fun wallpaperName(name: String) =
         if (name == Prefs.BUNDLED || name !in Wallpaper.available()) getString(R.string.bundled_wallpaper)
-        else name.substringBeforeLast('.')
+        else name.substringBeforeLast('.').replace(Regex("[-_]+"), " ").trim().replaceFirstChar(Char::uppercase)
 
     private fun appRows() = apps.map { app ->
         Row(app.label, {
@@ -258,9 +268,20 @@ class SettingsActivity : Activity() {
     }
 
     private fun view(row: Row) = LinearLayout(this).apply {
-        val label = text(row.label, Color.WHITE)
-        val value = text(row.value(), SOFT_WHITE)
+        val label = text(row.label, R.color.text_primary)
+        val value = text(row.value(), R.color.text_secondary)
+        val icon = ImageView(context)
+        fun showIcon() {
+            val drawable = row.icon()
+            icon.setImageResource(drawable)
+            icon.visibility = if (drawable == 0) View.GONE else View.VISIBLE
+            // The star marks the one in use; everything else is quiet.
+            val quiet = if (isFocused) R.color.text_on_light else R.color.text_secondary
+            icon.setColorFilter(getColor(if (drawable == R.drawable.ic_check && !isFocused) R.color.star else quiet))
+        }
+        showIcon()
         tag = {
+            showIcon()
             val now = row.value()
             if (now != value.text.toString()) {
                 value.text = now
@@ -271,12 +292,15 @@ class SettingsActivity : Activity() {
         isFocusable = true
         defaultFocusHighlightEnabled = false
         setBackgroundResource(R.drawable.menu_item)
-        setPadding(dp(14), 0, dp(14), 0)
+        setPadding(dp(12), 0, dp(12), 0)
+        if (row.picture != null) addView(thumbnail(row.picture), LinearLayout.LayoutParams(dp(56), dp(32)).apply { marginEnd = dp(12) })
         addView(label, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         addView(value)
+        addView(icon, LinearLayout.LayoutParams(dp(18), dp(18)).apply { marginStart = dp(8) })
         setOnFocusChangeListener { _, focused ->
-            label.setTextColor(if (focused) Color.BLACK else Color.WHITE)
-            value.setTextColor(if (focused) SOFT_BLACK else SOFT_WHITE)
+            label.setTextColor(getColor(if (focused) R.color.ink_deep else R.color.text_primary))
+            value.setTextColor(getColor(if (focused) R.color.text_on_light else R.color.text_secondary))
+            showIcon()
         }
         fun act(step: Int) {
             row.act(step)
@@ -294,6 +318,18 @@ class SettingsActivity : Activity() {
         }
     }
 
+    private fun thumbnail(name: String) = ImageView(this).apply {
+        scaleType = ImageView.ScaleType.CENTER_CROP
+        clipToOutline = true
+        outlineProvider = object : ViewOutlineProvider() {
+            override fun getOutline(view: View, outline: Outline) = outline.setRoundRect(0, 0, view.width, view.height, dp(4f))
+        }
+        thread {
+            val small = Wallpaper.thumbnail(applicationContext, name, dp(56), dp(32))
+            runOnUiThread { setImageBitmap(small) }
+        }
+    }
+
     @Suppress("UNCHECKED_CAST")
     private fun refreshValues() {
         for (i in 0 until list.childCount) (list.getChildAt(i).tag as () -> Unit)()
@@ -303,14 +339,13 @@ class SettingsActivity : Activity() {
         text = content
         textSize = 15f
         isSingleLine = true
-        setTextColor(color)
+        setTextColor(getColor(color))
     }
 
     private companion object {
         /** Where the pictures start on the wallpaper page. */
         const val PICTURES_FROM = 3
-        const val SOFT_WHITE = 0x99FFFFFF.toInt()
-        const val SOFT_BLACK = 0x99000000.toInt()
+        val MORE = { R.drawable.ic_chevron_right }
         val isFireTv = Build.MANUFACTURER == "Amazon"
         val picturesPermission =
             if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_IMAGES

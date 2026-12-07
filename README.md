@@ -43,7 +43,8 @@ The Settings card, last in the grid, opens a panel where you can change:
 - **Cards:** size, corners, glow colour, and when to show names
 - **Docks:** how many, and glass or no background
 - **Clock:** time or date and time, where it is, and how large
-- **Animations:** full, calm or off
+- **Animations:** calm, full or off. Calm only moves when you do; full adds bounce, depth
+  and shine
 - **Apps in the grid:** which ones to show
 
 Changes apply right away. Everything else, such as Wi-Fi, sound and accounts, is in
@@ -140,7 +141,8 @@ Run the tests with `./gradlew testDebugUnitTest`. Code used by both apps is in `
 Without a `keystore.properties` file, release builds are signed with your debug
 key. That is fine for your own TV, but not for sharing APKs.
 
-The bundled wallpapers, banner and icon are drawn by `tools/make_art.py`.
+The bundled wallpapers, banner and icon are drawn by `tools/make_art.py`. The small
+arrows and the check mark come from [Lucide](https://lucide.dev) (ISC license).
 
 ## License
 

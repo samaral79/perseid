@@ -29,7 +29,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:alpha="0"
-        android:foreground="#80060812"
+        android:foreground="#A60B0D14"
         android:importantForAccessibility="no"
         android:scaleType="fitXY" />
 
@@ -38,7 +38,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:clipChildren="false"
-        android:fadingEdgeLength="28dp"
+        android:fadingEdgeLength="24dp"
         android:focusable="false"
         android:requiresFadingEdge="vertical"
         android:scrollbars="none"
@@ -65,9 +65,10 @@
         android:layout_marginTop="24dp"
         android:layout_marginHorizontal="48dp"
         android:fontFamily="sans-serif-medium"
+        android:fontFeatureSettings="tnum"
         android:shadowColor="#80000000"
         android:shadowRadius="8"
-        android:textColor="#F2FFFFFF"
+        android:textColor="@color/text_primary"
         android:textSize="20sp" />
 
     <io.github.samaral79.perseid.shared.GlassLayout
@@ -79,19 +80,38 @@
         android:clipChildren="false"
         android:clipToPadding="false"
         android:orientation="horizontal"
-        android:paddingStart="12dp"
-        android:paddingTop="18dp"
-        android:paddingEnd="12dp"
-        android:paddingBottom="6dp" />
+        android:paddingHorizontal="8dp"
+        android:paddingTop="16dp" />
 
-    <TextView
-        android:id="@+id/hint"
+    <LinearLayout
+        android:id="@+id/footer"
         android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        android:layout_height="20dp"
         android:layout_gravity="bottom|center_horizontal"
-        android:layout_marginBottom="14dp"
-        android:shadowColor="#80000000"
-        android:shadowRadius="6"
-        android:textColor="#B3FFFFFF"
-        android:textSize="12sp" />
+        android:layout_marginBottom="12dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <io.github.samaral79.perseid.DotsView
+            android:id="@+id/dots"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="16dp" />
+
+        <TextView
+            android:id="@+id/hint"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:drawablePadding="4dp"
+            android:gravity="center_vertical"
+            android:shadowColor="#80000000"
+            android:shadowRadius="6"
+            android:textColor="@color/text_secondary"
+            android:textSize="13sp" />
+    </LinearLayout>
+
+    <io.github.samaral79.perseid.TrailView
+        android:id="@+id/trail"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
 </FrameLayout>

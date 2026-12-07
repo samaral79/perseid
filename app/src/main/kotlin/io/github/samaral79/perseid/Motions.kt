@@ -1,8 +1,11 @@
 package io.github.samaral79.perseid
 
 import android.view.View
-import android.view.animation.DecelerateInterpolator
 import android.view.animation.OvershootInterpolator
+import android.view.animation.PathInterpolator
+
+/** The one curve for everything that is not deliberately playful. */
+val Ease = PathInterpolator(0.22f, 1f, 0.36f, 1f)
 
 /** Grows from the middle with a little bounce. */
 fun View.popIn() {
@@ -17,7 +20,7 @@ fun View.slideIn(delay: Long, distance: Float) {
     alpha = 0f
     translationX = distance
     animate().alpha(1f).translationX(0f).setStartDelay(delay).setDuration(320)
-        .setInterpolator(DecelerateInterpolator(2f)).start()
+        .setInterpolator(Ease).start()
 }
 
 /** A quick pulse, to show that a value changed. */
