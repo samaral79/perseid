@@ -38,6 +38,10 @@ class Prefs(context: Context) {
         get() = store.getInt(DOCK_COUNT, 1)
         set(value) = store.edit().putInt(DOCK_COUNT, value).apply()
 
+    var introSeen: Boolean
+        get() = store.getBoolean(INTRO_SEEN, false)
+        set(value) = store.edit().putBoolean(INTRO_SEEN, value).apply()
+
     /** Apps left out of the grid. They can still be in the dock. */
     var hidden: Set<String>
         get() = store.getStringSet(HIDDEN, null)?.toSet() ?: emptySet()
@@ -112,6 +116,7 @@ class Prefs(context: Context) {
     companion object {
         const val DOCK = "dock"
         const val DOCK_COUNT = "dock_count"
+        const val INTRO_SEEN = "intro_seen"
         const val HIDDEN = "hidden"
         const val WALLPAPER = "wallpaper"
         const val DIM = "dim"

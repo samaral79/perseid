@@ -42,6 +42,10 @@ class BricksGame(context: Context, texts: Texts, best: Int, onBest: (Int) -> Uni
         if (down) game.steering = side else if (game.steering == side) game.steering = 0
     }
 
+    override fun letGo() {
+        game.steering = 0
+    }
+
     override fun okPressed(): Boolean {
         if (!game.resting) return false
         game.launch()

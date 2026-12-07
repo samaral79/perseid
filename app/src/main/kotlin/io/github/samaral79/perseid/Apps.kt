@@ -10,6 +10,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.drawable.Drawable
+import android.util.Log
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -100,11 +101,17 @@ object Apps {
 
     private fun entry(pm: PackageManager, info: ResolveInfo): AppEntry {
         val activity = info.activityInfo
-        val banner = activity.loadBanner(pm)
+        // Other people's drawables: one that fails must not take the home screen with it.
+        val image = try {
+            activity.loadBanner(pm)?.let(::bannerCard) ?: iconCard(activity.loadIcon(pm), null)
+        } catch (e: RuntimeException) {
+            Log.w("Perseid", "Cannot draw the card of ${activity.packageName}", e)
+            iconCard(pm.defaultActivityIcon, null)
+        }
         return AppEntry(
             id = activity.packageName,
             label = activity.applicationInfo.loadLabel(pm).toString(),
-            image = if (banner != null) bannerCard(banner) else iconCard(activity.loadIcon(pm), null),
+            image = image,
             intent = Intent(Intent.ACTION_MAIN)
                 .setComponent(ComponentName(activity.packageName, activity.name))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED),

@@ -30,7 +30,9 @@ class FlybyGame(context: Context, texts: Texts, best: Int, onBest: (Int) -> Unit
         return true
     }
 
-    override fun okReleased() {
+    override fun okReleased() = letGo()
+
+    override fun letGo() {
         game.rising = false
     }
 

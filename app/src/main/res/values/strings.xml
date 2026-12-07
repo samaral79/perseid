@@ -83,4 +83,23 @@
     <string name="motion_full">Full</string>
     <string name="motion_calm">Calm</string>
     <string name="reset_look">Reset the look</string>
+    <string name="intro_subtitle">A quiet home screen for your TV</string>
+    <string name="intro_start">to begin</string>
+    <string name="key_ok">OK</string>
+    <string name="key_back">Back</string>
+    <string name="key_home">Home</string>
+    <string name="intro_move">Move along the dock</string>
+    <string name="intro_move_more">Your favourite apps live here. Try left or right</string>
+    <string name="intro_apps">See all your apps</string>
+    <string name="intro_apps_more">Games and settings are there too. Press down</string>
+    <string name="intro_return">Go back to the dock</string>
+    <string name="intro_return_more">Hold OK on an app to move it, hide it or add it to the dock</string>
+    <string name="intro_motion">How lively should it be?</string>
+    <string name="intro_motion_more">Left and right to try. You can change it later in Settings</string>
+    <string name="intro_home">Make Home open Perseid</string>
+    <string name="intro_home_more">Fire TV needs two commands from a computer for this.\nYou will find them at github.com/samaral79/perseid</string>
+    <string name="intro_back_skips">Back skips the introduction</string>
+    <string name="intro_try">Press Back</string>
+    <string name="intro_ok_next">OK to continue</string>
+    <string name="intro_ok_done">OK to finish</string>
 </resources>

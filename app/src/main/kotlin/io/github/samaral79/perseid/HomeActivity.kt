@@ -29,6 +29,7 @@ import io.github.samaral79.perseid.shared.Direction
 import io.github.samaral79.perseid.shared.GlassLayout
 import io.github.samaral79.perseid.shared.SkyEffect
 import io.github.samaral79.perseid.shared.SkyView
+import io.github.samaral79.perseid.shared.cycle
 import io.github.samaral79.perseid.shared.dp
 import java.util.concurrent.Executors
 import kotlin.math.sin
@@ -57,6 +58,8 @@ class HomeActivity : Activity() {
     private var moving: TileView? = null
     private var launched: TileView? = null
     private var entered = false
+    private var intro: Intro? = null
+    private var introView: IntroView? = null
     private var style = lazy { TileStyle(prefs) }
 
     /** Applies changes while the settings panel is still open on top of us. */
@@ -105,6 +108,7 @@ class HomeActivity : Activity() {
         gridOpen = intent.getBooleanExtra(EXTRA_SHOW_APPS, false)
         showHint()
         applyLook()
+        if (Intro.isNew(this, prefs)) startIntro() else prefs.introSeen = true
         // The wallpaper breathes very slowly, in step with the sky.
         sky.onFrame = { time ->
             if (full()) {
@@ -127,9 +131,14 @@ class HomeActivity : Activity() {
     override fun onStart() {
         super.onStart()
         loadWallpaper()
+        if (entered && !gridOpen && full()) enterDock()
+    }
+
+    /** Not in onStart: a translucent screen never stops us, and the card would stay hidden. */
+    override fun onResume() {
+        super.onResume()
         launched?.restore()
         launched = null
-        if (entered && !gridOpen && full()) enterDock()
     }
 
     override fun onDestroy() {
@@ -143,6 +152,11 @@ class HomeActivity : Activity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (apps.isEmpty()) return // still loading
+        if (intro != null) {
+            if (gridOpen) closeGrid()
+            if (intro?.step == IntroStep.RETURN) nextIntroStep()
+            return
+        }
         stopMoving()
         if (intent.getBooleanExtra(EXTRA_SHOW_APPS, false)) {
             openGrid()
@@ -185,9 +199,9 @@ class HomeActivity : Activity() {
                         loaded.map { it.id },
                         loaded.filter { it.userInstalled }.map { it.id }.toSet(),
                     )
-                )
+                ).also { prefs.docks = it } // or it would rearrange itself with every new app
                 render()
-                if (!entered && !gridOpen) enterDock()
+                if (!entered && !gridOpen && !onIntroTitle()) enterDock()
                 entered = true
             }
         }
@@ -250,7 +264,7 @@ class HomeActivity : Activity() {
                 setMargins(grid.dp(GAP / 2), 0, grid.dp(GAP / 2), grid.dp(GAP / 2))
             })
         }
-        dock.visibility = View.VISIBLE
+        dock.visibility = if (onIntroTitle()) View.INVISIBLE else View.VISIBLE
         // Wait for layout: the grid is placed below the dock's final height.
         dock.post { if (gridOpen) openGrid(focusId) else closeGrid(focusId) }
     }
@@ -327,10 +341,11 @@ class HomeActivity : Activity() {
     private fun closeGrid(focusId: String? = null) {
         gridOpen = false
         sky.covered = false
-        animate(clock, alpha = 1f)
+        val visible = if (onIntroTitle()) 0f else 1f // nothing but the sky behind the title
+        animate(clock, alpha = visible)
         focus(dock.tiles().find { it.app.id == focusId } ?: dock.tiles().first())
         animate(blur, alpha = 0f)
-        animate(footer, alpha = 1f)
+        animate(footer, alpha = visible)
         gridScroll.animate().alpha(0f).setDuration(time())
             .withEndAction { if (!gridOpen) gridScroll.visibility = View.INVISIBLE }.start()
         slideDock(0f)
@@ -390,6 +405,84 @@ class HomeActivity : Activity() {
         hint.setCompoundDrawables(null, null, arrow, null)
     }
 
+    // Introduction, once after installing
+
+    private fun startIntro() {
+        gridOpen = false
+        intro = Intro.create()
+        introView = IntroView(this).also {
+            findViewById<ViewGroup>(R.id.root).addView(it, FrameLayout.LayoutParams(MATCH, MATCH))
+            it.showTitle()
+        }
+        clock.alpha = 0f
+        footer.alpha = 0f
+    }
+
+    private fun onIntroTitle() = intro?.step == IntroStep.TITLE
+
+    private fun nextIntroStep() {
+        val intro = intro ?: return
+        val wasTitle = onIntroTitle()
+        intro.next()
+        val step = intro.step
+        if (wasTitle) {
+            dock.visibility = View.VISIBLE
+            animate(clock, alpha = 1f)
+            animate(footer, alpha = 1f)
+            enterDock()
+            dock.post { closeGrid() }
+        }
+        if (step == null) endIntro() else introView?.show(step, intro, prefs.motion)
+    }
+
+    private fun endIntro() {
+        prefs.introSeen = true
+        intro = null
+        introView?.let { view ->
+            view.animate().alpha(0f).setDuration(300).withEndAction { (view.parent as? ViewGroup)?.removeView(view) }.start()
+        }
+        introView = null
+        dock.visibility = View.VISIBLE
+        closeGrid()
+        dock.tiles().forEachIndexed { i, tile -> tile.hop(i * 45L) }
+    }
+
+    /** Lets through only what the current step asks for, so nobody opens an app by accident. */
+    private fun introKey(step: IntroStep, event: KeyEvent, direction: Direction?) {
+        if (event.action != KeyEvent.ACTION_DOWN || event.repeatCount > 0 || apps.isEmpty()) return
+        val ok = event.keyCode != KeyEvent.KEYCODE_BACK && event.keyCode in FINISH_KEYS
+        val back = event.keyCode == KeyEvent.KEYCODE_BACK
+        val sideways = direction == Direction.LEFT || direction == Direction.RIGHT
+        when {
+            step == IntroStep.RETURN -> {
+                if (back) closeGrid() else if (direction != null) navigate(direction)
+                if (!gridOpen) nextIntroStep()
+            }
+            back -> endIntro()
+            step == IntroStep.TITLE -> if (ok) nextIntroStep()
+            step == IntroStep.MOVE -> if (sideways) {
+                navigate(direction!!)
+                nextIntroStep()
+            }
+            step == IntroStep.APPS -> when {
+                sideways -> navigate(direction!!)
+                direction == Direction.DOWN -> {
+                    navigate(direction)
+                    nextIntroStep()
+                }
+            }
+            step == IntroStep.MOTION -> when {
+                sideways -> {
+                    prefs.motion = Motion.entries.cycle(prefs.motion, direction!!.dx)
+                    introView?.show(step, intro!!, prefs.motion)
+                    dock.post { dock.tiles().forEachIndexed { i, tile -> tile.hop(i * 45L) } }
+                }
+                ok -> nextIntroStep()
+            }
+            step == IntroStep.HOME_BUTTON -> if (ok) nextIntroStep()
+        }
+    }
+
     // Remote control
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
@@ -399,6 +492,12 @@ class HomeActivity : Activity() {
             KeyEvent.KEYCODE_DPAD_UP -> Direction.UP
             KeyEvent.KEYCODE_DPAD_DOWN -> Direction.DOWN
             else -> null
+        }
+        intro?.step?.let { step ->
+            val ours = direction != null || event.keyCode in FINISH_KEYS || event.keyCode == KeyEvent.KEYCODE_MENU
+            if (!ours) return super.dispatchKeyEvent(event)
+            introKey(step, event, direction)
+            return true
         }
         if (moving != null) {
             if (event.action == KeyEvent.ACTION_DOWN) when {
@@ -489,7 +588,10 @@ class HomeActivity : Activity() {
         if (id == Apps.ADD_ID) return
         val shown = shownDocks()
         val actions = buildList<Pair<String, () -> Unit>> {
-            if (tile.parent === dock) add(getString(R.string.move) to { startMoving(tile) })
+            if (tile.parent === dock) add(getString(R.string.move) to {
+                // The dock may have been rebuilt while the menu was open.
+                dock.tiles().find { it.app.id == id }?.let(::startMoving)
+            })
             if (shown.any { id in it }) {
                 add(getString(R.string.remove_from_dock) to { saveDocks(shown.map { it - id }); render() })
             } else if (shown.size == 1) {
@@ -560,6 +662,7 @@ class HomeActivity : Activity() {
         private const val DEPTH_SCALE = 1.08f
         private const val DOCK_PADDING = 16f
         private const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
+        private const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
         private val FINISH_KEYS = setOf(
             KeyEvent.KEYCODE_BACK,
             KeyEvent.KEYCODE_DPAD_CENTER,

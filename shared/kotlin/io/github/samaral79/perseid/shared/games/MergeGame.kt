@@ -61,7 +61,10 @@ class MergeGame(context: Context, texts: Texts, best: Int, onBest: (Int) -> Unit
             if (big >= 256) shakeBoard(0.45f)
         }
         born = game.spawn()
-        if (game.stuck) end()
+        if (game.stuck) {
+            popping = 1f // nothing grows any more once the game is over
+            end()
+        }
         waiting?.let { waiting = null; if (!game.stuck) move(it) }
     }
 

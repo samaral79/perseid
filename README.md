@@ -13,6 +13,8 @@ night sky. No ads, no recommendations, no account, and no internet permission.
 
 ## Using it
 
+A short introduction shows you around the first time you open Perseid.
+
 | Button | What it does |
 | --- | --- |
 | ◀ ▶ | Move along the dock |

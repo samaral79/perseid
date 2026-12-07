@@ -182,7 +182,8 @@ class TileView(context: Context, val app: AppEntry, private val style: TileStyle
     fun hop(delay: Long) {
         if (!full) return
         animate().cancel()
-        animate().translationY(-dp(16f)).setStartDelay(delay).setDuration(150).setInterpolator(DecelerateInterpolator())
+        // Also finishes an entrance that was still under way.
+        animate().alpha(1f).scaleX(1f).scaleY(1f).rotationX(0f).translationX(0f).translationY(-dp(16f)).setStartDelay(delay).setDuration(150).setInterpolator(DecelerateInterpolator())
             .withEndAction {
                 animate().translationY(0f).setStartDelay(0).setDuration(380).setInterpolator(OvershootInterpolator(3f)).start()
             }.start()

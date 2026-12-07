@@ -188,7 +188,7 @@ class HomeActivity : Activity() {
     private fun loadApps() {
         worker.execute {
             val loaded = Apps.load(applicationContext)
-            val ids = prefs.dock ?: Apps.initialDock(applicationContext, loaded)
+            val ids = prefs.dock ?: Apps.initialDock(applicationContext, loaded).also { if (it.isNotEmpty()) prefs.dock = it }
             runOnUiThread {
                 if (isDestroyed) return@runOnUiThread
                 apps = loaded

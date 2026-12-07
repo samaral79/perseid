@@ -53,6 +53,7 @@ abstract class GameView(
     private var state = State.READY
     private var endedAt = 0f
     private var beaten = false
+    private var bestBefore = best
     private var scorePop = 0f
     private var shake = 0f
     private var lastFrame = 0L
@@ -88,10 +89,9 @@ abstract class GameView(
         state = State.OVER
         endedAt = time
         shakeBoard(1f)
-        beaten = score > best
+        beaten = score > bestBefore
+        saveBest()
         if (beaten) {
-            best = score
-            onBest(best)
             val colors = intArrayOf(GOLD, ICE, 0xFFFF7AB6.toInt(), 0xFF8C7BFF.toInt())
             repeat(8) {
                 sparks.burst(
@@ -113,22 +113,47 @@ abstract class GameView(
             // A moment's rest, so that the last press of a lost game does not skip the result.
             State.OVER -> if (time - endedAt > 0.7f) {
                 restart()
-                state = State.PLAYING
+                play()
             }
-            State.READY, State.PAUSED -> state = State.PLAYING
+            State.READY, State.PAUSED -> play()
         }
     }
 
+    /** The press that starts a game counts in it too. */
+    private fun play() {
+        state = State.PLAYING
+        okPressed()
+    }
+
     fun pause() {
+        saveBest()
+        letGo()
         if (state == State.PLAYING) state = State.PAUSED
     }
 
-    fun togglePause() = if (state == State.PLAYING) pause() else ok()
+    fun togglePause() {
+        if (state == State.PLAYING) {
+            pause()
+        } else {
+            ok()
+            letGo() // Play/Pause is not a button that games react to
+        }
+    }
+
+    /** Forgets held buttons, because their release may go to another app. */
+    protected open fun letGo() = Unit
+
+    private fun saveBest() {
+        if (score <= best) return
+        best = score
+        onBest(best)
+    }
 
     private fun restart() {
         sparks.clear()
         score = 0
         beaten = false
+        bestBefore = best
         reset()
         state = State.READY
     }

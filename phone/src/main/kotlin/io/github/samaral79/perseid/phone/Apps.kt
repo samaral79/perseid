@@ -8,11 +8,13 @@ import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.UserManager
 import android.provider.MediaStore
 import android.provider.Telephony
 import android.telecom.TelecomManager
+import android.util.Log
 import android.widget.ImageView
 import java.text.Collator
 import java.util.concurrent.Executors
@@ -70,6 +72,7 @@ object Apps {
 class Icons(context: Context) {
     private val workers = Executors.newFixedThreadPool(3)
     private val density = context.resources.displayMetrics.densityDpi
+    private val fallback = context.packageManager.defaultActivityIcon
     private val size = (ICON_DP * context.resources.displayMetrics.density).toInt()
 
     fun show(app: App, view: ImageView) {
@@ -83,11 +86,18 @@ class Icons(context: Context) {
     }
 
     private fun draw(app: App): Bitmap {
-        val drawable = app.info.getBadgedIcon(density)
-        return Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).also {
-            drawable.setBounds(0, 0, size, size)
-            drawable.draw(Canvas(it))
+        // Other people's drawables: one that fails must not take the home screen with it.
+        return try {
+            render(app.info.getBadgedIcon(density))
+        } catch (e: RuntimeException) {
+            Log.w("Perseid", "Cannot draw the icon of ${app.packageName}", e)
+            render(fallback)
         }
+    }
+
+    private fun render(drawable: Drawable): Bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).also {
+        drawable.setBounds(0, 0, size, size)
+        drawable.draw(Canvas(it))
     }
 
     fun close() {

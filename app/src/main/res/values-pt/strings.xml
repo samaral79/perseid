@@ -79,4 +79,23 @@
     <string name="motion_full">Máximo</string>
     <string name="motion_calm">Calmo</string>
     <string name="reset_look">Repor o aspeto</string>
+    <string name="intro_subtitle">Um ecrã inicial sossegado para a tua TV</string>
+    <string name="intro_start">para começar</string>
+    <string name="key_ok">OK</string>
+    <string name="key_back">Voltar</string>
+    <string name="key_home">Home</string>
+    <string name="intro_move">Anda pela dock</string>
+    <string name="intro_move_more">As tuas apps preferidas ficam aqui. Experimenta esquerda ou direita</string>
+    <string name="intro_apps">Vê todas as tuas apps</string>
+    <string name="intro_apps_more">Os jogos e as definições também estão lá. Carrega para baixo</string>
+    <string name="intro_return">Volta à dock</string>
+    <string name="intro_return_more">Mantém OK numa app para a mover, esconder ou pôr na dock</string>
+    <string name="intro_motion">Com quanta animação?</string>
+    <string name="intro_motion_more">Esquerda e direita para experimentar. Podes mudar depois nas Definições</string>
+    <string name="intro_home">Põe o Home a abrir o Perseid</string>
+    <string name="intro_home_more">Para isto, o Fire TV precisa de dois comandos a partir de um computador.\nEstão em github.com/samaral79/perseid</string>
+    <string name="intro_back_skips">Voltar salta a introdução</string>
+    <string name="intro_try">Carrega em Voltar</string>
+    <string name="intro_ok_next">OK para continuar</string>
+    <string name="intro_ok_done">OK para terminar</string>
 </resources>
