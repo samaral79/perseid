@@ -57,19 +57,19 @@ the device's own settings, which the last item in the panel opens.
 Perseid needs Android 9 or newer (Fire OS 7 or newer). It has been tested on one
 device so far: a Fire TV Stick 4K Max (2nd gen) with Fire OS 8.
 
-Download the APK from [Releases](https://github.com/samaral79/perseid/releases), turn on
-ADB debugging on the TV, and install it from a computer:
+**[Step-by-step guide for Fire TV, with pictures](docs/install.md)**
+
+If you already use ADB, download the APK from
+[Releases](https://github.com/samaral79/perseid/releases/latest) and run:
 
 ```bash
 adb connect TV_IP_ADDRESS
 adb install -r Perseid-TV-VERSION.apk
 ```
 
-To build it yourself instead, run `./gradlew :app:assembleRelease`. The APK ends up in
-`app/build/outputs/apk/release/`.
-
 Perseid then shows up in your list of apps. On Android TV you may be able to pick
-it as the default home app.
+it as the default home app. Fire TV sticks with Vega OS cannot run Perseid, because Vega
+OS is not Android.
 
 ### The Home button on Fire TV
 
@@ -87,26 +87,9 @@ settings. Amazon's launcher stays installed and keeps running in the background.
 If another app opens Fire TV settings, Perseid may appear instead. Open them from the
 Settings panel in Perseid.
 
-First check whether another accessibility service is already on:
-
-```bash
-adb shell settings get secure enabled_accessibility_services
-```
-
-If that prints `null` or nothing, turn Perseid's on. Otherwise add it to the
-existing value, separated by a colon, or you will turn the other service off.
-
-```bash
-adb shell settings put secure enabled_accessibility_services io.github.samaral79.perseid/io.github.samaral79.perseid.HomeButtonService
-adb shell settings put secure accessibility_enabled 1
-```
-
-Force-stopping Perseid also turns the service off; run the commands again to turn it
-back on. To go back to Amazon's home screen, turn it off, or uninstall Perseid:
-
-```bash
-adb shell settings delete secure enabled_accessibility_services
-```
+The guide shows how to [turn the service on](docs/install.md#6-make-the-home-button-open-perseid)
+and [off again](docs/install.md#going-back-to-amazons-home-screen). Force-stopping Perseid
+also turns it off.
 
 ## Your own wallpaper
 
@@ -138,7 +121,9 @@ adb install -r phone/build/outputs/apk/release/phone-release.apk
 You need JDK 17 or newer and the Android SDK (platform 36, build tools 37.0.0).
 Perseid is plain Kotlin and Android views, with no runtime libraries.
 
-Run the tests with `./gradlew testDebugUnitTest`. Code used by both apps is in `shared/`.
+Build the TV app with `./gradlew :app:assembleRelease`; the APK ends up in
+`app/build/outputs/apk/release/`. Run the tests with `./gradlew testDebugUnitTest`. Code
+used by both apps is in `shared/`.
 
 Without a `keystore.properties` file, release builds are signed with your debug
 key. That is fine for your own TV, but not for sharing APKs.
