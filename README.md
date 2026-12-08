@@ -27,14 +27,37 @@ the last app to reach the next one.
 
 ## Games
 
-Four small games are in the grid. Hide them if you do not want them.
+Five small games are in the grid. Hide them if you do not want them.
 
 - **Snake:** catch stars without biting your tail
 - **2048:** slide and merge tiles
 - **Bricks:** ◀ ▶ move, OK launches the ball
 - **Flyby:** hold OK or ▲ to rise, and dodge the asteroids
+- **Swarm:** ◀ ▶ move, OK fires. Clear the aliens before they land, and catch the comet
+  for a bonus
 
 Play/Pause pauses any game.
+
+## Terminal
+
+![The terminal](docs/terminal.jpg)
+
+A Linux shell for the curious, made to be used with a remote. Run one of the commands at
+the bottom, or type your own with the on-screen keyboard or a Bluetooth one.
+
+| Button | What it does |
+| --- | --- |
+| OK | Type a command |
+| Play/Pause | Run it |
+| ▲ ▼ | Earlier commands, and the ready-made ones below |
+| Rewind, Forward | Scroll |
+| Back | Stop the running command, or leave |
+
+It is the shell that comes with your TV, so there is no package manager. It runs with
+Perseid's own permissions: no root, no internet, and no access to the data of other apps.
+It can delete Perseid's own files and, if you let Perseid see your pictures, may reach
+those too. Programs that take over the screen or ask questions do not work. Hide the card
+if you do not want it.
 
 ## Settings
 

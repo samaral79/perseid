@@ -4,6 +4,7 @@ import io.github.samaral79.perseid.shared.Direction
 import io.github.samaral79.perseid.shared.games.Bricks
 import io.github.samaral79.perseid.shared.games.Flyby
 import io.github.samaral79.perseid.shared.games.Merge
+import io.github.samaral79.perseid.shared.games.Swarm
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -124,5 +125,54 @@ class GamesTest {
             game.score
         }.sorted()
         assertTrue("scores $scores", scores[5] >= 15)
+    }
+
+    @Test fun `swarm is lost without moving, and everything stays on the board`() {
+        repeat(10) { seed ->
+            val game = Swarm(Random(seed))
+            var steps = 0
+            while (!game.over && steps++ < 60 * 300) {
+                game.step(1 / 60f)
+                assertTrue(game.alive.indices.all { !game.alive[it] || game.alienX(it) in 4f..Swarm.WIDTH - 4f })
+                assertTrue(game.bombs.size < 12)
+            }
+            assertTrue("seed $seed", game.over)
+        }
+    }
+
+    @Test fun `swarm shots are limited and shields stop them`() {
+        val game = Swarm(Random(1))
+        game.steering = -1
+        repeat(17) { game.step(1 / 60f) } // under the second shield
+        game.steering = 0
+        game.firing = true
+        repeat(60) {
+            game.step(1 / 60f)
+            assertTrue(game.shots.size <= 2)
+        }
+        assertTrue(game.shields.count { !it } in 1..4)
+        assertEquals(0, game.score)
+    }
+
+    @Test fun `swarm can be beaten by dodging and aiming`() {
+        val waves = (1..10).map { seed ->
+            val game = Swarm(Random(seed))
+            var steps = 0
+            while (!game.over && game.wave < 6 && steps++ < 60 * 600) {
+                val danger = game.bombs.filter { it.y > 50 && kotlin.math.abs(it.x - game.ship) < 8 }.maxByOrNull { it.y }
+                val target = game.alive.indices.filter { game.alive[it] }.minBy { kotlin.math.abs(game.alienX(it) - game.ship) - it / 9 }
+                val aim = game.alienX(target)
+                game.steering = when {
+                    danger != null -> if (game.ship < 10) 1 else if (game.ship > 150) -1 else if (danger.x > game.ship) -1 else 1
+                    aim > game.ship + 1.5f -> 1
+                    aim < game.ship - 1.5f -> -1
+                    else -> 0
+                }
+                game.firing = true
+                game.step(1 / 60f)
+            }
+            game.wave
+        }.sorted()
+        assertTrue("waves $waves", waves[5] >= 3)
     }
 }

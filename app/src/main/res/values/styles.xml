@@ -11,6 +11,12 @@
         <item name="android:windowBackground">@android:color/transparent</item>
     </style>
 
+    <!-- A full-screen window does not make room for the keyboard. -->
+    <style name="Theme.Perseid.Terminal">
+        <item name="android:windowFullscreen">false</item>
+        <item name="android:colorAccent">@color/star</item>
+    </style>
+
     <style name="Theme.Perseid.Menu" parent="android:Theme.Material.Dialog">
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>

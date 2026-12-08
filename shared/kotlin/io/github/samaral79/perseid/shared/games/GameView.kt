@@ -67,6 +67,9 @@ abstract class GameView(
     /** Width of the board divided by its height. */
     protected abstract val ratio: Float
 
+    /** How far down the board messages are shown, from 0 to 1. */
+    protected open val messageAt = 0.3f
+
     /** Starts over. [board] already has its final size. */
     protected abstract fun reset()
     protected abstract fun update(dt: Float)
@@ -240,7 +243,7 @@ abstract class GameView(
         }
         fill.color = 0x8C060812.toInt()
         canvas.drawRoundRect(board, dp(16f), dp(16f), fill)
-        val y = board.top + board.height() * 0.3f
+        val y = board.top + board.height() * messageAt
         text.textSize = dp(24f) * (1f + 0.03f * sin(time * 3f))
         text.color = Color.WHITE
         canvas.drawText(message, board.centerX(), y, text)

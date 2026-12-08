@@ -40,6 +40,7 @@
     <string name="start_arrow">Carrega numa seta para começar</string>
     <string name="start_bricks">Esquerda e direita para mover, OK para lançar</string>
     <string name="start_flyby">Mantém OK ou cima para subir</string>
+    <string name="start_swarm">Esquerda e direita para mover, OK para disparar</string>
     <string name="game_paused">Em pausa, OK para continuar</string>
     <string name="game_over">Fim do jogo, OK para jogar outra vez</string>
     <string name="game_new_best">Novo recorde</string>
@@ -98,4 +99,8 @@
     <string name="intro_try">Carrega em Voltar</string>
     <string name="intro_ok_next">OK para continuar</string>
     <string name="intro_ok_done">OK para terminar</string>
+    <string name="terminal_input">Comando</string>
+    <string name="terminal_hint">OK para escrever   ·   Play/Pause para executar   ·   Cima para comandos anteriores   ·   Recuar e Avançar para deslizar</string>
+    <string name="terminal_hint_running">A executar   ·   Voltar para parar</string>
+    <string name="terminal_help">Esta é a shell da tua TV, com cerca de 190 comandos. Escreve toybox para os veres.\n\nPode fazer o que o Perseid pode: espreitar o sistema e mudar ficheiros na sua pasta (~).\nNão é root, não tem internet e não instala pacotes. Programas que ocupam o ecrã todo\nou fazem perguntas, como o vi, não funcionam.\n\nO botão Voltar interrompe um comando. Para sair, escreve exit ou carrega outra vez em Voltar.</string>
 </resources>

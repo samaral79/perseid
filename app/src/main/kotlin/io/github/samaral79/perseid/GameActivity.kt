@@ -11,6 +11,7 @@ import io.github.samaral79.perseid.shared.games.FlybyGame
 import io.github.samaral79.perseid.shared.games.GameView
 import io.github.samaral79.perseid.shared.games.MergeGame
 import io.github.samaral79.perseid.shared.games.SnakeGame
+import io.github.samaral79.perseid.shared.games.SwarmGame
 import kotlin.concurrent.thread
 
 /** [id] also names the card and the saved best score, so it must not change. */
@@ -19,6 +20,7 @@ enum class Game(val id: String, val title: Int, val start: Int, val icon: Int) {
     MERGE("2048", R.string.merge, R.string.start_arrow, R.drawable.ic_merge),
     BRICKS("bricks", R.string.bricks, R.string.start_bricks, R.drawable.ic_bricks),
     FLYBY("flyby", R.string.flyby, R.string.start_flyby, R.drawable.ic_flyby),
+    SWARM("swarm", R.string.swarm, R.string.start_swarm, R.drawable.ic_swarm),
 }
 
 class GameActivity : Activity() {
@@ -43,6 +45,7 @@ class GameActivity : Activity() {
             Game.MERGE -> MergeGame(this, texts, best, save)
             Game.BRICKS -> BricksGame(this, texts, best, save)
             Game.FLYBY -> FlybyGame(this, texts, best, save)
+            Game.SWARM -> SwarmGame(this, texts, best, save)
         }
         setContentView(game)
         val size = resources.displayMetrics

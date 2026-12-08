@@ -44,6 +44,7 @@ private fun vividColor(image: Bitmap): Int {
 object Apps {
     const val SETTINGS_ID = "settings"
     const val ADD_ID = "add"
+    private const val TERMINAL_ID = "terminal"
 
     private const val CARD_WIDTH = 320
     private const val CARD_HEIGHT = 180
@@ -72,6 +73,7 @@ object Apps {
             .filter { it.activityInfo.packageName !in setOf(context.packageName, DIAGNOSTICS) }
             .map { entry(pm, it) }
             .plus(Game.entries.map { own(context, it.id, it.title, it.icon, GameActivity.intent(context, it)) })
+            .plus(own(context, TERMINAL_ID, R.string.terminal, R.drawable.ic_terminal, Intent(context, TerminalActivity::class.java)))
             .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.label })
         val settings = own(
             context, SETTINGS_ID, R.string.settings, R.drawable.ic_settings, Intent(context, SettingsActivity::class.java),

@@ -41,9 +41,11 @@
     <string name="merge" translatable="false">2048</string>
     <string name="bricks" translatable="false">Bricks</string>
     <string name="flyby" translatable="false">Flyby</string>
+    <string name="swarm" translatable="false">Swarm</string>
     <string name="start_arrow">Press an arrow to start</string>
     <string name="start_bricks">Left and right to move, OK to launch</string>
     <string name="start_flyby">Hold OK or up to rise</string>
+    <string name="start_swarm">Left and right to move, OK to fire</string>
     <string name="game_paused">Paused, OK to continue</string>
     <string name="game_over">Game over, OK to play again</string>
     <string name="game_new_best">New best</string>
@@ -102,4 +104,10 @@
     <string name="intro_try">Press Back</string>
     <string name="intro_ok_next">OK to continue</string>
     <string name="intro_ok_done">OK to finish</string>
+    <string name="terminal" translatable="false">Terminal</string>
+    <string name="terminal_prompt" translatable="false">%1$s $</string>
+    <string name="terminal_input">Command</string>
+    <string name="terminal_hint">OK to type   ·   Play/Pause to run   ·   Up for earlier commands   ·   Rewind and Forward to scroll</string>
+    <string name="terminal_hint_running">Running   ·   Back to stop</string>
+    <string name="terminal_help">This is the shell of your TV, with about 190 commands. Type toybox to list them.\n\nIt can do what Perseid can do: look around, and change files in its own folder (~).\nIt is not root, has no internet and cannot install packages. Programs that take over\nthe screen or ask questions, such as vi, do not work.\n\nBack stops a command. Type exit, or press Back again, to leave.</string>
 </resources>
