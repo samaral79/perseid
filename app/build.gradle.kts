@@ -19,8 +19,8 @@ android {
         applicationId = "io.github.samaral79.perseid"
         minSdk = 28
         targetSdk = 35
-        versionCode = 8
-        versionName = "0.7.0"
+        versionCode = 9
+        versionName = "0.7.1"
     }
 
     signingConfigs {

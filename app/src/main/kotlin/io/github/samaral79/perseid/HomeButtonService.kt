@@ -19,9 +19,10 @@ class HomeButtonService : AccessibilityService() {
 
     override fun onServiceConnected() {
         enabled = true
-        // At boot Amazon's home screen can appear before we are connected. Later on, a
-        // reconnect must not interrupt whatever is playing.
-        if (SystemClock.elapsedRealtime() < BOOT_WINDOW_MS) openHome.run()
+        // At boot, and when an update closes Perseid, Amazon's home screen appears before we are
+        // connected. Any other reconnect must not interrupt whatever is playing.
+        val updated = PerseidApp.closedByUpdate(this)
+        if (updated || SystemClock.elapsedRealtime() < BOOT_WINDOW_MS) openHome.run()
     }
 
     override fun onKeyEvent(event: KeyEvent): Boolean = when (event.keyCode) {

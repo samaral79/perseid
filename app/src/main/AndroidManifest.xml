@@ -21,6 +21,7 @@
     </queries>
 
     <application
+        android:name=".PerseidApp"
         android:allowBackup="true"
         android:banner="@drawable/banner"
         android:icon="@drawable/icon"

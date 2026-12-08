@@ -42,6 +42,11 @@ class Prefs(context: Context) {
         get() = store.getBoolean(INTRO_SEEN, false)
         set(value) = store.edit().putBoolean(INTRO_SEEN, value).apply()
 
+    /** The install time of the version that is on screen, or 0 while none is. See [PerseidApp]. */
+    var onScreenSince: Long
+        get() = store.getLong(ON_SCREEN_SINCE, 0)
+        set(value) = store.edit().putLong(ON_SCREEN_SINCE, value).apply()
+
     /** Apps left out of the grid. They can still be in the dock. */
     var hidden: Set<String>
         get() = store.getStringSet(HIDDEN, null)?.toSet() ?: emptySet()
@@ -117,6 +122,7 @@ class Prefs(context: Context) {
         const val DOCK = "dock"
         const val DOCK_COUNT = "dock_count"
         const val INTRO_SEEN = "intro_seen"
+        const val ON_SCREEN_SINCE = "on_screen_since"
         const val HIDDEN = "hidden"
         const val WALLPAPER = "wallpaper"
         const val DIM = "dim"
