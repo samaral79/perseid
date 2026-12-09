@@ -71,7 +71,7 @@ Your TV should be in the list with the word `device` next to it.
 Use the name of the file you downloaded:
 
 ```
-adb install -r Perseid-TV-0.7.1.apk
+adb install -r Perseid-TV-0.7.2.apk
 ```
 
 When it says `Success`, Perseid is in your list of apps on the TV. Open it, and a short

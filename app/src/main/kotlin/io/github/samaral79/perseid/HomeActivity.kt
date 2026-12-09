@@ -571,6 +571,7 @@ class HomeActivity : Activity() {
         val app = tile.app
         // Show the sharp wallpaper behind the settings panel, so changes to it are visible.
         if (app.id == Apps.SETTINGS_ID) closeGrid()
+        HomeButtonService.expectApp()
         try {
             if (app.id == Apps.SETTINGS_ID || !full()) {
                 startActivity(app.intent)

@@ -103,9 +103,9 @@ for a fraction of a second.
 
 The service is told when a window of Amazon's launcher opens, and which remote buttons
 are pressed. It uses the buttons only to open Perseid's grid with the Apps button, and to
-let Fire TV settings through after the Settings or voice button. It cannot read the
-screen, and Perseid has no internet permission. Holding Home still opens Amazon's quick
-settings. Amazon's launcher stays installed and keeps running in the background.
+stay out of the way after the Settings, voice and app buttons. It cannot read the screen,
+and Perseid has no internet permission. Holding Home still opens Amazon's quick settings.
+Amazon's launcher stays installed and keeps running in the background.
 
 If another app opens Fire TV settings, Perseid may appear instead. Open them from the
 Settings panel in Perseid.
