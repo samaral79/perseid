@@ -19,8 +19,8 @@ android {
         applicationId = "io.github.samaral79.perseid"
         minSdk = 28
         targetSdk = 35
-        versionCode = 10
-        versionName = "0.7.2"
+        versionCode = 11
+        versionName = "0.7.3"
     }
 
     signingConfigs {
@@ -47,6 +47,8 @@ android {
     }
 
     sourceSets.getByName("main").kotlin.directories.add("../shared/kotlin")
+    // The icon licences ask for their notice to travel with every copy, the APK included.
+    sourceSets.getByName("main").assets.directories.add("../docs/licenses")
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
