@@ -108,8 +108,13 @@ adb shell settings put secure enabled_accessibility_services WHAT_IT_PRINTED:io.
 
 Press Home on the remote. Perseid should open.
 
-You can now turn **ADB debugging** off again. You will need it on to update Perseid from
-the computer.
+## 7. Turn ADB debugging off
+
+Do this even if you skipped step 6. While ADB debugging is on, a computer you have allowed
+can install apps and change settings on your TV over the network.
+
+Go to **Settings > My Fire TV > Developer Options** and turn **ADB debugging** off. Turn it
+on again when you want to update Perseid from the computer.
 
 ## If something goes wrong
 
@@ -126,7 +131,8 @@ model, its software version, and the message you see. Leave out your serial numb
 
 ## Updating
 
-Download the new APK and repeat steps 4 and 5. Your settings stay as they are.
+Turn **ADB debugging** on again, download the new APK and repeat steps 4 and 5. Then turn it
+off, as in step 7. Your settings stay as they are.
 
 ## Going back to Amazon's home screen
 
