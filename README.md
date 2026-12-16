@@ -152,9 +152,21 @@ Without a `keystore.properties` file, release builds are signed with your debug
 key. That is fine for your own TV, but not for sharing APKs.
 
 The bundled wallpapers, banner and icon are drawn by `tools/make_art.py`. The small
-arrows and the check mark come from [Lucide](https://lucide.dev) (ISC license).
+arrows and the check mark come from [Lucide](https://lucide.dev), under the ISC and MIT
+licenses in [docs/licenses/lucide.txt](docs/licenses/lucide.txt).
 
 ## License
 
-[GPL-3.0](LICENSE). App names and logos in the screenshots belong to their owners.
-Perseid is not affiliated with Amazon, Apple or Google.
+Perseid is free software under the [GNU General Public License, version 3](LICENSE).
+
+**No warranty.** Perseid is provided as is, without warranty of any kind, and you use it
+at your own risk. Sections 15 and 16 of the license say this in full: the authors give no
+warranty and are not liable for any damage, such as lost data or a device that needs to be
+reset. The code is all here and has no dependencies, so read it before you install
+Perseid if you have any doubts about what it does.
+
+**Trademarks.** Amazon, Fire TV, Fire OS, Apple, Google, Android TV, Netflix, Disney+,
+Prime Video, YouTube and the other names mentioned here are trademarks of their owners.
+They only say which devices Perseid runs on and which apps it can open. App names and
+logos in the screenshots belong to their owners. Perseid is not affiliated with, endorsed
+by or sponsored by any of them.
