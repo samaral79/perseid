@@ -155,14 +155,17 @@ The bundled wallpapers, banner and icon are drawn by `tools/make_art.py`. The sm
 arrows and the check mark come from [Lucide](https://lucide.dev), under the ISC and MIT
 licenses in [docs/licenses/lucide.txt](docs/licenses/lucide.txt).
 
+Perseid is developed with the help of AI (Claude). Commits made with it list Claude as
+co-author.
+
 ## License
 
 Perseid is free software under the [GNU General Public License, version 3](LICENSE).
 
 **No warranty.** Perseid is provided as is, without warranty of any kind, and you use it
-at your own risk. Sections 15 and 16 of the license say this in full: the authors give no
-warranty and are not liable for any damage, such as lost data or a device that needs to be
-reset. The code is all here and has no dependencies, so read it before you install
+at your own risk. To the extent permitted by applicable law, the authors are not liable for
+damage such as lost data or a device that needs to be reset. Sections 15 and 16 of the
+license say this in full. The code is all here and has no dependencies, so read it before you install
 Perseid if you have any doubts about what it does.
 
 **Trademarks.** Amazon, Fire TV, Fire OS, Apple, Google, Android TV, Netflix, Disney+,
